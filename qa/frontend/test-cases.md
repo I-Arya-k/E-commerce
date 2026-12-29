@@ -14,3 +14,25 @@
 | TC-008 | Add items over Rs. 10,000 and choose a delivery area | Delivery is free, as the banner says |
 | TC-009 | Click a price range in Shop by Budget | Only products in that range show |
 | TC-010 | Click the footer links, such as Privacy Policy | The correct page opens |
+
+
+## Part 2: Products, search, filters and sort
+
+| Test code | What to do | Expected |
+|---|---|---|
+| TC-011 | Search for "phone" | 3 matching products show |
+| TC-012 | Search for "SMART WATCH" in capitals | Smart Watch shows |
+| TC-013 | Search for "zzzz" | A "No products match" message shows |
+| TC-014 | Search by SKU "WORK-001" | Mechanical Keyboard shows |
+| TC-015 | Type "watch" and click the suggestion | The product opens |
+| TC-016 | Type "kitch" and click the Kitchen suggestion | Kitchen products show |
+| TC-017 | Choose Appliances in the sidebar | 4 products show |
+| TC-018 | Set the price from 10000 to 20000 | 5 products show |
+| TC-019 | Set the minimum price above the maximum | A clear message explains the problem |
+| TC-020 | Enter a negative price | The price is not accepted |
+| TC-021 | Tick In stock only | Sold-out products are hidden |
+| TC-022 | Sort by Price: Low to High | Cheapest first, most expensive last |
+| TC-023 | Sort by Newest | The newest products show first |
+| TC-024 | Use two filters together, then clear them | Both filters work, then all products return |
+| TC-025 | Switch between 3-col and 4-col | The layout changes correctly |
+

@@ -10,8 +10,10 @@
 | BUG-001 | TC-005 | Banner button opens an empty page when the category has no products | Low | Open |
 | BUG-002 | Extra check | Featured Deals shows products with no discount | Low | Open |
 | BUG-003 | TC-008 | Free delivery over Rs. 10,000 doesn't work | High | Open |
-| BUG-004 | TC-002, TC-009 | Choosing a category or price range jumps to the footer | High | Open |
+| BUG-004 | TC-002, TC-009 | The page jumps to the wrong place when filters change | High | Open |
 | BUG-005 | TC-010 | Footer links don't open any page | Medium | Open |
+| BUG-006 | TC-014 | Searching by SKU shows no products in the list | Medium | Open |
+| BUG-007 | TC-019, TC-020 | The price filter accepts wrong prices | Low | Open |
 
 ## BUG-001: Banner button opens an empty page when the category has no products
 
@@ -34,12 +36,12 @@
 - **Actual:** Delivery is Rs. 60
 - **Evidence:** [View](screenshots/TC-008-free-delivery.png)
 
-## BUG-004: Choosing a category or price range jumps to the footer
+## BUG-004: The page jumps to the wrong place when filters change
 
-- **Steps:** Homepage > click Kitchen in the menu, or Under Rs. 5,000 in Shop by Budget
-- **Expected:** The page goes to the product list
-- **Actual:** The page goes to the footer, and the user has to scroll up to see the products
-- **Evidence:** [Menu](screenshots/BUG-004-category-menu.png), [Shop by Budget](screenshots/TC-009-shop-by-budget-1.png)
+- **Steps:** Homepage > click Kitchen in the menu, or Under Rs. 5,000 in Shop by Budget. Then click Clear active filters
+- **Expected:** The page stays at the product list
+- **Actual:** Choosing a filter jumps to the footer. Clearing it jumps up to the homepage sections
+- **Evidence:** [Menu](screenshots/BUG-004-category-menu.png), [Shop by Budget](screenshots/TC-009-shop-by-budget-1.png), [Clear filters](screenshots/BUG-004-clear-filters.png)
 
 ## BUG-005: Footer links don't open any page
 
@@ -47,3 +49,18 @@
 - **Expected:** Each link opens its page
 - **Actual:** Nothing opens
 - **Evidence:** [View](screenshots/TC-010-footer-links.png)
+
+
+## BUG-006: Searching by SKU shows no products in the list
+
+- **Steps:** Type WORK-001 in the search bar > press Enter
+- **Expected:** Mechanical Keyboard shows in the list, as it does in the suggestions
+- **Actual:** "No products match your search" shows
+- **Evidence:** [Suggestions](screenshots/TC-014-search-sku-1.png), [List](screenshots/TC-014-search-sku-2.png)
+
+## BUG-007: The price filter accepts wrong prices
+
+- **Steps:** Set Min 20000 and Max 5000. Then set Min to -100
+- **Expected:** A message explains the wrong price
+- **Actual:** The first shows no products and no reason. The second accepts -100 and shows all products
+- **Evidence:** [Min above max](screenshots/TC-019-min-above-max.png), [Negative price](screenshots/TC-020-negative-price.png)
