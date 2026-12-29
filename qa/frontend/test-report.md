@@ -161,6 +161,25 @@
 | TC-099 | Uploaded a 7 MB image | A clear message shows the 5 MB limit | Fail (BUG-031) | [View](screenshots/TC-099-big-image.png) |
 | TC-100 | Deleted an image that a product uses | A warning shows first | Fail (BUG-030) | [1](screenshots/TC-100-delete-image-1.png), [2](screenshots/TC-100-delete-image-3.png) |
 
+## Part 9: Admin orders, promo codes and banners
+
+**Result:** 12 tests, 8 passed, 4 failed
+
+| Test code | What was done | Expected | Result | Evidence |
+|---|---|---|---|---|
+| TC-101 | Opened the Orders tab after a refresh | Orders show with the right products, totals and revenue | Fail (BUG-021) | [1](screenshots/TC-101-admin-orders-1.png), [2](screenshots/TC-101-admin-orders-2.png) |
+| TC-102 | Looked at the customer on each order | The customer's name or email shows | Fail (BUG-016) | [View](screenshots/TC-101-admin-orders-2.png) |
+| TC-103 | Filtered by Shipped, then Cancelled | Only orders with that status show | Pass | [1](screenshots/TC-103-filter-shipped.png), [2](screenshots/TC-103-filter-cancelled.png) |
+| TC-104 | Changed the quantity from 1 to 2 in a pending order | The total is Rs. 3,998 and the stock goes from 37 to 36 | Pass | [1](screenshots/TC-104-order-quantity.png), [2](screenshots/TC-104-stock.png) |
+| TC-105 | Marked a shipped order as Delivered | The admin and the customer both see Delivered | Pass | [1](screenshots/TC-105-delivered-admin.png), [2](screenshots/TC-105-delivered-customer.png) |
+| TC-106 | Cancelled an order with a note | The customer sees Cancelled and the note | Pass | [1](screenshots/TC-106-cancel-admin.png), [2](screenshots/TC-106-cancel-customer.png) |
+| TC-107 | Created QATEST20 and used it on Rs. 16,498 | Rs. 3,300 is taken off | Pass | [1](screenshots/TC-107-promo-created.png), [2](screenshots/TC-107-promo-used.png) |
+| TC-108 | Used QATEST20 as a customer in another browser | The code works for customers too | Fail (BUG-032) | [View](screenshots/TC-108-promo-customer.png) |
+| TC-109 | Created a 95% code, then URBAN10 again | A clear message shows each time | Pass | [1](screenshots/TC-109-promo-95.png), [2](screenshots/TC-109-promo-repeated.png) |
+| TC-110 | Paused QATEST20, then deleted it | The code stops working, then it is gone | Pass | [1](screenshots/TC-110-promo-paused-1.png), [2](screenshots/TC-110-promo-paused-2.png), [3](screenshots/TC-110-promo-deleted.png) |
+| TC-111 | Added QA Test Banner | It shows on the homepage | Pass | [1](screenshots/TC-111-banner-admin.png), [2](screenshots/TC-111-banner-store.png) |
+| TC-112 | Opened the homepage in another browser | The new banner shows for customers too | Fail (BUG-033) | [View](screenshots/TC-112-banner-customer.png) |
+
 ## UI review
 
 - With few categories, the menu items are too far apart ([View](screenshots/UI-001-category-spacing.png)).
@@ -187,3 +206,6 @@
 - The message "Cannot cancel an order" has a success tick ([View](screenshots/TC-085-cancel-shipped-1.png)).
 - Hide History hides the status history but not the product, which only appears after opening Details & History (see BUG-021).
 - In the Admin Panel, the blue message covers the product row that was just changed ([View](screenshots/TC-092-stock-25.png)).
+- In admin Orders, the boxes at the top change with the filter, so Pending Orders shows 0 on the Shipped filter ([View](screenshots/TC-103-filter-shipped.png)).
+- In admin Orders, the product picture doesn't show ([View](screenshots/TC-104-order-quantity.png)).
+- Suggestion: deleting a promo code could ask "Are you sure?" first.

@@ -147,3 +147,20 @@
 | TC-099 | Upload an image that is too big | A clear message shows the size limit |
 | TC-100 | Delete an image that a product uses | A warning shows first |
 
+
+## Part 9: Admin orders, promo codes and banners
+
+| Test code | What to do | Expected |
+|---|---|---|
+| TC-101 | Open the Orders tab after a refresh | Orders show with the right products, totals and revenue |
+| TC-102 | Look at the customer on an order | The customer's name or email shows |
+| TC-103 | Filter the orders by status | Only orders with that status show |
+| TC-104 | Change the quantity in a pending order | The order total and the stock change |
+| TC-105 | Mark a shipped order as Delivered | The admin and the customer both see Delivered |
+| TC-106 | Cancel an order with a note | The customer sees Cancelled and the note |
+| TC-107 | Create a promo code and use it in the cart | The discount is correct |
+| TC-108 | Use the new promo code in another browser | The code works for customers too |
+| TC-109 | Create a 95% promo code, then a repeated code | A clear message shows each time |
+| TC-110 | Pause a promo code, then delete it | The code stops working, then it is gone |
+| TC-111 | Add a banner | It shows on the homepage |
+| TC-112 | Open the homepage in another browser | The new banner shows for customers too |

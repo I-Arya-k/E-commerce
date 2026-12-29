@@ -22,12 +22,12 @@
 | BUG-013 | Extra check | Category in the cart changes to "General" after a refresh | Low | Open |
 | BUG-014 | TC-059 | No message when a product in the cart is sold out | Medium | Open |
 | BUG-015 | TC-064 | An order can be placed without a phone number or address | High | Open |
-| BUG-016 | Extra check | The order page and receipt show the user ID instead of the customer | Low | Open |
+| BUG-016 | TC-102 | Orders and receipts show the user ID instead of the customer | Medium | Open |
 | BUG-017 | TC-072 | The receipt total leaves out the delivery fee and discount | High | Open |
 | BUG-018 | TC-071 | No message when a promo code stops working | Low | Open |
 | BUG-019 | TC-074 | No payment steps when ordering with eSewa | Medium | Open |
 | BUG-020 | TC-075 | The customer's address and phone still show after signing out | High | Open |
-| BUG-021 | TC-076 | The order list shows no products and Rs. 0 | High | Open |
+| BUG-021 | TC-076, TC-101 | The order list shows no products and Rs. 0 | High | Open |
 | BUG-022 | TC-079 | The receipt from order history is empty and shows the wrong payment method | High | Open |
 | BUG-023 | TC-084 | The Refresh button doesn't update the order status | Medium | Open |
 | BUG-024 | TC-084 | Status History shows Pending for every step | Medium | Open |
@@ -38,6 +38,8 @@
 | BUG-029 | TC-096 | Wrong message for a high price with 2 decimals | Low | Open |
 | BUG-030 | TC-100 | No warning when deleting an image that a product uses | Medium | Open |
 | BUG-031 | TC-099 | Unclear message when an image is too big | Low | Open |
+| BUG-032 | TC-108 | New promo codes don't work for customers | High | Open |
+| BUG-033 | TC-112 | New banners don't show for customers | Medium | Open |
 
 ## BUG-001: Banner button opens an empty page when the category has no products
 
@@ -149,12 +151,12 @@
 - **Actual:** The order is placed without them
 - **Evidence:** [Before](screenshots/TC-064-no-phone-1.png), [After](screenshots/TC-064-no-phone-2.png)
 
-## BUG-016: The order page and receipt show the user ID instead of the customer
+## BUG-016: Orders and receipts show the user ID instead of the customer
 
 - **Steps:** Place an order > look at the Order Confirmed page > click View Receipt
 - **Expected:** The customer's name or email shows
 - **Actual:** A long user ID shows
-- **Evidence:** [Order page](screenshots/TC-064-no-phone-2.png), [Receipt](screenshots/TC-072-receipt-1.png)
+- **Evidence:** [Order page](screenshots/TC-064-no-phone-2.png), [Receipt](screenshots/TC-072-receipt-1.png), [Admin orders](screenshots/TC-101-admin-orders-2.png)
 
 ## BUG-017: The receipt total leaves out the delivery fee and discount
 
@@ -189,8 +191,8 @@
 
 - **Steps:** Place an order > refresh the page > click Orders
 - **Expected:** Each order shows its products and total
-- **Actual:** No products show, and Total, Items Purchased and Active Spend are 0 until Details & History is opened
-- **Evidence:** [1](screenshots/TC-076-order-list-1.png), [2](screenshots/TC-076-order-list-2.png)
+- **Actual:** No products show, and the totals are 0 until the order's details are opened. In the Admin Panel, Orders Revenue is also Rs. 0
+- **Evidence:** [Customer 1](screenshots/TC-076-order-list-1.png), [Customer 2](screenshots/TC-076-order-list-2.png), [Admin](screenshots/TC-101-admin-orders-1.png)
 
 ## BUG-022: The receipt from order history is empty and shows the wrong payment method
 
@@ -262,3 +264,19 @@
 - **Expected:** A message says the limit is 5 MB
 - **Actual:** "Request failed (413)" shows
 - **Evidence:** [View](screenshots/TC-099-big-image.png)
+
+
+## BUG-032: New promo codes don't work for customers
+
+- **Steps:** Admin creates the promo code QATEST20 > customer uses it in another browser
+- **Expected:** The discount is applied
+- **Actual:** "Promo code is invalid or expired" shows. The code only works in the admin's browser
+- **Evidence:** [Admin](screenshots/TC-107-promo-used.png), [Customer](screenshots/TC-108-promo-customer.png)
+
+## BUG-033: New banners don't show for customers
+
+- **Steps:** Admin adds a banner > customer opens the homepage in another browser
+- **Expected:** The new banner shows
+- **Actual:** Only the 3 old banners show. The new one only shows in the admin's browser
+- **Evidence:** [Admin](screenshots/TC-111-banner-store.png), [Customer](screenshots/TC-112-banner-customer.png)
+
