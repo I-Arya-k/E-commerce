@@ -36,3 +36,20 @@
 | TC-024 | Use two filters together, then clear them | Both filters work, then all products return |
 | TC-025 | Switch between 3-col and 4-col | The layout changes correctly |
 
+
+## Part 3: Product details, compare, wishlist and reviews
+
+| Test code | What to do | Expected |
+|---|---|---|
+| TC-026 | Open a product | Name, price, category and stock are correct |
+| TC-027 | Click the small pictures, then View larger | The picture changes, then opens bigger and closes |
+| TC-028 | Increase the quantity above the stock | It stops at the stock number |
+| TC-029 | Open a sold-out product | It shows Out of stock and can't be added |
+| TC-030 | Click a product under "More in ..." | That product opens |
+| TC-031 | Compare two products | Correct details show side by side |
+| TC-032 | Add a fourth product to compare | A message says the limit is 3 |
+| TC-033 | Save a product, then move it to the cart | It leaves Saved and shows in the cart |
+| TC-034 | Save a product, then sign in from another browser | The saved product shows there too |
+| TC-035 | Post a review with 4 stars | The review shows with 4 stars |
+| TC-036 | Post a review with no text | A message asks for the text |
+| TC-037 | Open the reviewed product in another browser as a visitor | The review shows |

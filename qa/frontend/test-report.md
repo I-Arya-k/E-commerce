@@ -44,6 +44,25 @@
 | TC-024 | Used Electronics and Min 10000, then cleared them | 2 products show, then all 21 | Pass | [View](screenshots/TC-024-two-filters.png) |
 | TC-025 | Switched between 3-col and 4-col | The layout changes correctly | Pass | [View](screenshots/TC-025-4-col.png) |
 
+## Part 3: Product details, compare, wishlist and reviews
+
+**Result:** 12 tests, 9 passed, 3 failed
+
+| Test code | What was done | Expected | Result | Evidence |
+|---|---|---|---|---|
+| TC-026 | Opened 5G Smartphone and compared it with the Admin Panel | Price, category and stock are correct | Pass | [View](screenshots/TC-026-product-details.png) |
+| TC-027 | Clicked the small pictures, then View larger | The picture changes, then opens bigger | Pass | [View](screenshots/TC-027-view-larger.png) |
+| TC-028 | Increased the quantity of a product with 12 in stock | It stops at 12 | Pass | [1](screenshots/TC-028-quantity-limit-1.png), [2](screenshots/TC-028-quantity-limit-2.png) |
+| TC-029 | Opened a sold-out product | It shows Out of stock and can't be added | Pass | [View](screenshots/TC-029-sold-out.png) |
+| TC-030 | Clicked a product under "More in Accessories" | That product opens | Pass | [1](screenshots/TC-030-related-1.png), [2](screenshots/TC-030-related-2.png) |
+| TC-031 | Compared Everyday Backpack and Smart Watch | Correct details show side by side | Pass | [View](screenshots/TC-031-compare.png) |
+| TC-032 | Added a fourth product to compare | A message says the limit is 3 | Pass | [View](screenshots/TC-032-compare-limit.png) |
+| TC-033 | Saved a product, then moved it to the cart | It leaves Saved and shows in the cart | Pass | [1](screenshots/TC-033-saved-1.png), [2](screenshots/TC-033-saved-2.png), [3](screenshots/TC-033-saved-3.png) |
+| TC-034 | Saved a product, then signed in from another browser | The saved product shows there too | Fail (BUG-009) | [1](screenshots/TC-034-saved-browser-1.png), [2](screenshots/TC-034-saved-browser-2.png) |
+| TC-035 | Posted a review with 4 stars | The review shows with 4 stars | Pass | [View](screenshots/TC-035-post-review.png) |
+| TC-036 | Clicked Post review with no text | A message asks for the text | Fail (BUG-010) | [View](screenshots/TC-036-empty-review.png) |
+| TC-037 | Opened the reviewed product in another browser as a visitor | The review shows | Fail (BUG-011) | [View](screenshots/TC-037-review-other-customer.png) |
+
 ## UI review
 
 - With few categories, the menu items are too far apart ([View](screenshots/UI-001-category-spacing.png)).
@@ -53,6 +72,10 @@
 - Prices show one decimal, such as Rs. 95.5 instead of Rs. 95.50.
 - The automatic banner change could be smoother.
 - The top search bar shows in the Admin Panel but does nothing there ([View](screenshots/UI-003-admin-search.png)).
-- The product window still says "pinned location", but the map was removed.
+- The product window still says "pinned location" and "delivery pin", but the map was removed.
 - The scrollbar cuts off the rounded corners of the product window.
 - The heading "Appliances products" doesn't read well. "Appliances" is enough.
+- The three small product pictures are the same photo, cropped differently.
+- The brand always shows "UrbanMarket Nepal", even on a realme phone.
+- The compare limit message covers part of the compare bar and has a success tick ([View](screenshots/TC-032-compare-limit.png)).
+- The message says "Added to your bag", but everywhere else it's called a cart ([View](screenshots/TC-033-saved-2.png)).

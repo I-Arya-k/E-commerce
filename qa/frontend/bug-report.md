@@ -14,6 +14,10 @@
 | BUG-005 | TC-010 | Footer links don't open any page | Medium | Open |
 | BUG-006 | TC-014 | Searching by SKU shows no products in the list | Medium | Open |
 | BUG-007 | TC-019, TC-020 | The price filter accepts wrong prices | Low | Open |
+| BUG-008 | Extra check | Wrong monthly EMI on products under Rs. 1,200 | Low | Open |
+| BUG-009 | TC-034 | Saved products don't show in another browser | Medium | Open |
+| BUG-010 | TC-036 | No message when posting an empty review | Low | Open |
+| BUG-011 | TC-037 | Other customers can't see reviews | High | Open |
 
 ## BUG-001: Banner button opens an empty page when the category has no products
 
@@ -64,3 +68,32 @@
 - **Expected:** A message explains the wrong price
 - **Actual:** The first shows no products and no reason. The second accepts -100 and shows all products
 - **Evidence:** [Min above max](screenshots/TC-019-min-above-max.png), [Negative price](screenshots/TC-020-negative-price.png)
+
+
+## BUG-008: Wrong monthly EMI on products under Rs. 1,200
+
+- **Steps:** Open Trail Running Shoes (Rs. 95.5) > click View plans
+- **Expected:** "EMI from" shows the lowest plan, Rs. 8 a month
+- **Actual:** It shows Rs. 100 a month, which is more than the product price
+- **Evidence:** [View](screenshots/BUG-008-emi-plans.png)
+
+## BUG-009: Saved products don't show in another browser
+
+- **Steps:** Sign in and save Smart Watch > sign in with the same account in another browser > open Saved
+- **Expected:** Smart Watch shows there too, as the cart does
+- **Actual:** "No saved items yet" shows
+- **Evidence:** [First browser](screenshots/TC-034-saved-browser-1.png), [Second browser](screenshots/TC-034-saved-browser-2.png)
+
+## BUG-010: No message when posting an empty review
+
+- **Steps:** Open a product > leave the review text empty > click Post review
+- **Expected:** A message asks for the text
+- **Actual:** Nothing happens
+- **Evidence:** [View](screenshots/TC-036-empty-review.png)
+
+## BUG-011: Other customers can't see reviews
+
+- **Steps:** Post a review on Everyday Backpack > open the same product in another browser
+- **Expected:** The review shows to everyone
+- **Actual:** Reviews (0) shows. The review only shows in the browser where it was written
+- **Evidence:** [Review posted](screenshots/TC-035-post-review.png), [Other browser](screenshots/TC-037-review-other-customer.png)
