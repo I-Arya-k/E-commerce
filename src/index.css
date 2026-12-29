@@ -1,0 +1,34 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  --color-brand-blue: #123c70;
+  --color-brand-blue-dark: #0e315c;
+  --color-brand-yellow: #f5b82e;
+  --color-brand-green: #16865b;
+  --color-surface-light: #f5f7fa;
+  --color-ink-dark: #202b3c;
+  --color-ink-muted: #687386;
+  --color-line-border: #e5e9f0;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    color: #202b3c;
+    background-color: #ffffff;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    background-color: #ffffff;
+    color: #202b3c;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  select:not(:disabled) {
+    cursor: pointer;
+  }
+}
