@@ -126,3 +126,24 @@
 | TC-084 | Admin confirms an order | The customer sees Confirmed and the right history |
 | TC-085 | Admin ships an order | The customer can't cancel it any more |
 
+
+## Part 8: Admin products, stock, images and CSV
+
+| Test code | What to do | Expected |
+|---|---|---|
+| TC-086 | Check the numbers on the dashboard | Users, products, active and low stock are correct |
+| TC-087 | Create a product with an image | It shows in the Admin Panel and on the storefront |
+| TC-088 | Create a product with no name, then with price 0 | A clear message shows each time |
+| TC-089 | Create a product with a SKU that is already used | A message says the SKU already exists |
+| TC-090 | Change the name and price of a product | The storefront shows the new name and price |
+| TC-091 | Remove the SKU of a product and save | The SKU is removed |
+| TC-092 | Type a new stock number, then a negative one | The new stock is saved and the negative one is refused |
+| TC-093 | Make a product Inactive | It is hidden from the storefront |
+| TC-094 | Delete a product | It asks first, then the product is gone |
+| TC-095 | Open the category filter | All 9 categories are in the list |
+| TC-096 | Save a very high price, 1234567890.12 | The price is saved or a clear message shows |
+| TC-097 | Import products from a CSV file | New products are added and repeated ones are skipped |
+| TC-098 | Export the products to a CSV file | All 21 products are in the file with the right details |
+| TC-099 | Upload an image that is too big | A clear message shows the size limit |
+| TC-100 | Delete an image that a product uses | A warning shows first |
+

@@ -32,6 +32,12 @@
 | BUG-023 | TC-084 | The Refresh button doesn't update the order status | Medium | Open |
 | BUG-024 | TC-084 | Status History shows Pending for every step | Medium | Open |
 | BUG-025 | Extra check | Wrong shipped date on an order | Low | Open |
+| BUG-026 | TC-086 | The dashboard fails to load and Total Users is missing | Medium | Open |
+| BUG-027 | TC-091 | Removing a product's SKU is not saved | Low | Open |
+| BUG-028 | TC-095 | Some categories are missing in the admin filter | Medium | Open |
+| BUG-029 | TC-096 | Wrong message for a high price with 2 decimals | Low | Open |
+| BUG-030 | TC-100 | No warning when deleting an image that a product uses | Medium | Open |
+| BUG-031 | TC-099 | Unclear message when an image is too big | Low | Open |
 
 ## BUG-001: Banner button opens an empty page when the category has no products
 
@@ -213,3 +219,46 @@
 - **Expected:** Shipped: Dec 29, 2026
 - **Actual:** Shipped: Dec 30, 2026
 - **Evidence:** [View](screenshots/TC-085-cancel-shipped-2.png)
+
+
+## BUG-026: The dashboard fails to load and Total Users is missing
+
+- **Steps:** Sign in as admin > open Admin Panel > check the Network tab
+- **Expected:** The dashboard request works and Total Users shows
+- **Actual:** The request fails with status 500, and Media Assets shows instead of Total Users
+- **Evidence:** [View](screenshots/TC-086-dashboard.png)
+
+## BUG-027: Removing a product's SKU is not saved
+
+- **Steps:** Edit a product > clear the SKU > click Save Changes
+- **Expected:** The product shows No SKU
+- **Actual:** The old SKU is still there
+- **Evidence:** [View](screenshots/TC-091-remove-sku.png)
+
+## BUG-028: Some categories are missing in the admin filter
+
+- **Steps:** Admin Panel > Manage Products > open All categories on page 1
+- **Expected:** All 9 categories show
+- **Actual:** Only 6 show. Footwear, Home and Workspace are missing
+- **Evidence:** [View](screenshots/TC-095-category-filter.png)
+
+## BUG-029: Wrong message for a high price with 2 decimals
+
+- **Steps:** Edit a product > set the price to 1234567890.12 > click Save Changes
+- **Expected:** The price is saved, because it has 2 decimals
+- **Actual:** "Price can have at most 2 decimal places" shows
+- **Evidence:** [View](screenshots/TC-096-high-price.png)
+
+## BUG-030: No warning when deleting an image that a product uses
+
+- **Steps:** Media Library > click Delete on an image that a product uses > open the product as a customer
+- **Expected:** A warning shows before the image is deleted
+- **Actual:** The image is deleted with one click, and the product has no picture
+- **Evidence:** [Deleted](screenshots/TC-100-delete-image-1.png), [Customer view](screenshots/TC-100-delete-image-3.png)
+
+## BUG-031: Unclear message when an image is too big
+
+- **Steps:** Media Library > Upload Image > choose a 7 MB file
+- **Expected:** A message says the limit is 5 MB
+- **Actual:** "Request failed (413)" shows
+- **Evidence:** [View](screenshots/TC-099-big-image.png)

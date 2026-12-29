@@ -139,6 +139,28 @@
 | TC-084 | Admin confirmed an order | The customer sees Confirmed and the right history | Fail (BUG-023, BUG-024) | [1](screenshots/TC-084-admin-confirm.png), [2](screenshots/TC-084-customer-1.png), [3](screenshots/TC-084-customer-3.png) |
 | TC-085 | Admin shipped the order, then the customer tried to cancel it | The order can't be cancelled | Pass | [1](screenshots/TC-085-cancel-shipped-1.png), [2](screenshots/TC-085-cancel-shipped-2.png) |
 
+## Part 8: Admin products, stock, images and CSV
+
+**Result:** 15 tests, 9 passed, 6 failed
+
+| Test code | What was done | Expected | Result | Evidence |
+|---|---|---|---|---|
+| TC-086 | Checked the numbers on the dashboard | Users, products, active and low stock are correct | Fail (BUG-026) | [View](screenshots/TC-086-dashboard.png) |
+| TC-087 | Created QA Test Mug with an image | It shows in the Admin Panel and on the storefront | Pass | [1](screenshots/TC-087-create-admin.png), [2](screenshots/TC-087-create-store-1.png), [3](screenshots/TC-087-create-store-2.png) |
+| TC-088 | Created a product with no name, then with price 0 | A clear message shows each time | Pass | [1](screenshots/TC-088-no-name.png), [2](screenshots/TC-088-price-zero.png) |
+| TC-089 | Used the SKU "QA-001" again | A message says the SKU already exists | Pass | [View](screenshots/TC-089-sku-used.png) |
+| TC-090 | Changed the name and price to Rs. 650 | The storefront shows the new name and price | Pass | [View](screenshots/TC-090-edit-product.png) |
+| TC-091 | Removed the SKU and saved | The SKU is removed | Fail (BUG-027) | [View](screenshots/TC-091-remove-sku.png) |
+| TC-092 | Set the stock to 25, then to -5 | 25 is saved and -5 is refused | Pass | [1](screenshots/TC-092-stock-25.png), [2](screenshots/TC-092-stock-negative.png) |
+| TC-093 | Made the product Inactive | It is hidden from the storefront | Pass | [1](screenshots/TC-093-inactive-admin.png), [2](screenshots/TC-093-inactive-store.png) |
+| TC-094 | Deleted the product | It asks first, then the product is gone | Pass | [1](screenshots/TC-094-delete-1.png), [2](screenshots/TC-094-delete-2.png) |
+| TC-095 | Opened the category filter | All 9 categories are in the list | Fail (BUG-028) | [View](screenshots/TC-095-category-filter.png) |
+| TC-096 | Saved the price 1234567890.12 | The price is saved or a clear message shows | Fail (BUG-029) | [View](screenshots/TC-096-high-price.png) |
+| TC-097 | Imported 20 products from a CSV file | New products are added and repeated ones are skipped | Pass | [View](screenshots/TC-097-csv-import.png) |
+| TC-098 | Exported the products to CSV | All 21 products are in the file with the right details | Pass | [1](screenshots/TC-098-export-csv-1.png), [2](screenshots/TC-098-export-csv-2.png) |
+| TC-099 | Uploaded a 7 MB image | A clear message shows the 5 MB limit | Fail (BUG-031) | [View](screenshots/TC-099-big-image.png) |
+| TC-100 | Deleted an image that a product uses | A warning shows first | Fail (BUG-030) | [1](screenshots/TC-100-delete-image-1.png), [2](screenshots/TC-100-delete-image-3.png) |
+
 ## UI review
 
 - With few categories, the menu items are too far apart ([View](screenshots/UI-001-category-spacing.png)).
@@ -164,3 +186,4 @@
 - Reloading the page closes Orders and goes back to the homepage, so the customer has to open Orders again.
 - The message "Cannot cancel an order" has a success tick ([View](screenshots/TC-085-cancel-shipped-1.png)).
 - Hide History hides the status history but not the product, which only appears after opening Details & History (see BUG-021).
+- In the Admin Panel, the blue message covers the product row that was just changed ([View](screenshots/TC-092-stock-25.png)).
