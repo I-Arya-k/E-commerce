@@ -7,7 +7,7 @@ interface AuthModalProps {
 }
 
 const inputClass =
-  "mt-1.5 w-full rounded-xl border border-[#c9d8e8] bg-[#ffffff] px-3.5 py-2.5 text-sm text-[#12233a] placeholder:text-[#8b99ab] transition focus:border-[#12233a] focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0072bc]/30";
+  "mt-1.5 w-full rounded-lg border border-[#E5E9F0] bg-white px-3.5 py-2.5 text-sm text-[#202B3C] placeholder:text-[#687386]/65 transition focus:border-[#123C70] focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#123C70]/25";
 
 export function AuthModal({ onSuccess }: AuthModalProps) {
   const {
@@ -107,38 +107,38 @@ export function AuthModal({ onSuccess }: AuthModalProps) {
         className="relative grid w-full max-w-2xl overflow-hidden rounded-xl border border-[#e3e9f0] bg-white shadow-2xl md:grid-cols-[0.88fr_1.12fr]"
       >
         {/* Editorial Left Panel */}
-        <div className="hidden flex-col justify-between bg-[#12233a] p-8 text-[#ffffff] md:flex">
+        <div className="hidden flex-col justify-between bg-[#123C70] p-8 text-[#ffffff] md:flex">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-medium tracking-widest text-[#E5DFD5]">
+            <span className="inline-flex items-center gap-1.5 rounded-md border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-medium tracking-wider text-[#F5B82E]">
               <CartIcon className="h-4 w-4 shrink-0" />
               Member Access
             </span>
-            <h2 className="mt-5 font-bold text-3xl leading-tight tracking-tight text-white">
+            <h2 className="mt-5 text-3xl font-bold leading-tight tracking-tight text-white">
               Ready to buy? Your bag comes with you.
             </h2>
-            <p className="mt-3 text-sm leading-relaxed text-[#B6B0A6]">
+            <p className="mt-3 text-sm leading-relaxed text-slate-200">
               Sign in or create an UrbanMarket account when checking out. Items already in your cart are saved automatically.
             </p>
           </div>
 
-          <ul className="space-y-3 border-t border-white/10 pt-6 text-xs text-[#D5CFC4]">
+          <ul className="space-y-3 border-t border-white/15 pt-6 text-xs text-slate-200">
             <li className="flex items-center gap-2.5">
-              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#0072bc]/25 text-[#ffc72c]">
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/15 text-[#F5B82E]">
                 <CheckIcon className="h-3 w-3" />
               </span>
               Persistent personal shopping cart
             </li>
             <li className="flex items-center gap-2.5">
-              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#0072bc]/25 text-[#ffc72c]">
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/15 text-[#F5B82E]">
                 <CheckIcon className="h-3 w-3" />
               </span>
-              Complimentary express delivery over Rs. 10,000
+              Distance-based delivery across Nepal
             </li>
             <li className="flex items-center gap-2.5">
-              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#0072bc]/25 text-[#ffc72c]">
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/15 text-[#F5B82E]">
                 <CheckIcon className="h-3 w-3" />
               </span>
-              30-day returns &amp; 2-year warranty
+              Order history &amp; warranty tracking
             </li>
           </ul>
         </div>
@@ -147,10 +147,10 @@ export function AuthModal({ onSuccess }: AuthModalProps) {
         <div className="p-6 sm:p-8">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <p className="text-xs font-semibold tracking-widest text-[#0072bc]">
+              <p className="text-xs font-semibold tracking-wider text-[#123C70]">
                 UrbanMarket Account
               </p>
-              <h2 id="auth-modal-title" className="mt-1 text-2xl font-bold tracking-tight text-[#12233a]">
+              <h2 id="auth-modal-title" className="mt-1 text-2xl font-bold tracking-tight text-[#202B3C]">
                 {isSignUp ? "Create your account" : "Welcome back"}
               </h2>
             </div>
@@ -292,7 +292,7 @@ export function AuthModal({ onSuccess }: AuthModalProps) {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full rounded-full bg-[#0072bc] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#0b4f99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12233a] disabled:cursor-not-allowed disabled:opacity-60"
+              className="w-full rounded-lg bg-[#123C70] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#0E315C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#123C70] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {submitting
                 ? isSignUp

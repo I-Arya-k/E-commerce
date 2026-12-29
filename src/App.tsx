@@ -27,11 +27,14 @@ import type { Product, SortOption } from "./types";
 export default function App() {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
+  const [brand, setBrand] = useState("");
   const [sortBy, setSortBy] = useState<SortOption>("featured");
   const [gridDensity, setGridDensity] = useState<"comfort" | "compact">("comfort");
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
   const [inStockOnly, setInStockOnly] = useState(false);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [visibleLimit, setVisibleLimit] = useState(24);
   const [cartOpen, setCartOpen] = useState(false);
   const [wishlistOpen, setWishlistOpen] = useState(false);
   const [ordersOpen, setOrdersOpen] = useState(false);
@@ -125,6 +128,13 @@ export default function App() {
     return Array.from(merged).sort();
   }, [apiCategories, data]);
 
+  const brands = useMemo(() => {
+    const list = (data ?? [])
+      .map((p) => p.brand?.trim() ?? "")
+      .filter(Boolean);
+    return Array.from(new Set(list)).sort();
+  }, [data]);
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     const min = minPrice.trim() ? Number(minPrice) : null;
@@ -132,11 +142,13 @@ export default function App() {
     const list = (data ?? []).filter(
       (p) =>
         (!category || p.category === category) &&
+        (!brand || (p.brand ?? "").trim() === brand) &&
         (!inStockOnly || getMaxCartQuantity(p) > 0) &&
         (min === null || !Number.isFinite(min) || p.price >= min) &&
         (max === null || !Number.isFinite(max) || p.price <= max) &&
         (!q ||
           p.name.toLowerCase().includes(q) ||
+          (p.brand ?? "").toLowerCase().includes(q) ||
           p.description.toLowerCase().includes(q) ||
           p.category.toLowerCase().includes(q)),
     );
@@ -147,11 +159,24 @@ export default function App() {
     if (sortBy === "price-desc") {
       return [...list].sort((a, b) => b.price - a.price);
     }
+    if (sortBy === "newest") {
+      return [...list].sort((a, b) => {
+        if (a.createdAt && b.createdAt) {
+          return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+        }
+        return String(b.id).localeCompare(String(a.id), undefined, { numeric: true });
+      });
+    }
     if (sortBy === "rating") {
       return [...list].sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0));
     }
     return list;
-  }, [data, query, category, minPrice, maxPrice, inStockOnly, sortBy]);
+  }, [data, query, category, brand, minPrice, maxPrice, inStockOnly, sortBy]);
+
+  const visibleProducts = useMemo(
+    () => filtered.slice(0, visibleLimit),
+    [filtered, visibleLimit],
+  );
 
   const closeCart = useCallback(() => {
     setCartOpen(false);
@@ -217,18 +242,26 @@ export default function App() {
   const resetFilters = () => {
     setQuery("");
     setCategory("");
+    setBrand("");
     setMinPrice("");
     setMaxPrice("");
     setInStockOnly(false);
     setSortBy("featured");
+    setVisibleLimit(24);
   };
 
   const hasActiveFilters = Boolean(
-    query.trim() || category || minPrice.trim() || maxPrice.trim() || inStockOnly || sortBy !== "featured",
+    query.trim() ||
+      category ||
+      brand ||
+      minPrice.trim() ||
+      maxPrice.trim() ||
+      inStockOnly ||
+      sortBy !== "featured",
   );
 
   return (
-    <div id="top" className="flex min-h-screen flex-col bg-white text-[#111827]">
+    <div id="top" className="flex min-h-screen flex-col overflow-x-clip bg-white text-[#111827]">
       <Header
         query={query}
         category={category}
@@ -268,77 +301,98 @@ export default function App() {
             }}
           />
 
-          <main id="catalog" className="mx-auto w-full max-w-7xl flex-1 space-y-14 px-4 py-8 sm:px-6 sm:py-10">
+          <main id="catalog" className="mx-auto w-full max-w-7xl flex-1 space-y-7 bg-white px-3.5 pb-6 pt-3 sm:space-y-11 sm:px-6 sm:pb-10 sm:pt-4">
+            {/* B. Shopping Benefits Strip (flat on white with hairline dividers, matching CG Digital) */}
             <ul
-              aria-label="Store services"
-              className="grid gap-4 border-b border-slate-100 pb-6 sm:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-slate-200/70"
+              aria-label="Store benefits"
+              className="grid grid-cols-2 gap-x-4 gap-y-2.5 border-b border-[#E5E9F0] pb-4 pt-1 sm:gap-y-3 sm:pb-5 lg:grid-cols-4 lg:divide-x lg:divide-[#E5E9F0]"
             >
-              <li className="flex items-center gap-3 px-2 lg:justify-center">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#0e3a73]/25 text-[#0e3a73]">
-                  <CheckIcon className="h-4 w-4" />
-                </span>
-                <div>
-                  <p className="text-xs font-bold text-[#111827]">Genuine products</p>
-                  <p className="text-[11px] text-slate-500">Shop trusted brands</p>
+              <li className="flex items-center gap-2.5 px-1 sm:px-3 lg:justify-center">
+                <CheckIcon className="h-4 w-4 shrink-0 text-[#123C70]" />
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-semibold text-[#202B3C]">Genuine Products</p>
+                  <p className="hidden truncate text-[11px] text-[#687386] sm:block">Quality-verified electronics &amp; gear</p>
                 </div>
               </li>
-              <li className="flex items-center gap-3 px-2 lg:justify-center">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#0e3a73]/25 text-[#0e3a73]">
-                  <ShieldIcon className="h-4 w-4" />
-                </span>
-                <div>
-                  <p className="text-xs font-bold text-[#111827]">Warranty support</p>
-                  <p className="text-[11px] text-slate-500">Confidence with every purchase</p>
+              <li className="flex items-center gap-2.5 px-1 sm:px-3 lg:justify-center">
+                <LockIcon className="h-4 w-4 shrink-0 text-[#123C70]" />
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-semibold text-[#202B3C]">Secure Payments</p>
+                  <p className="hidden truncate text-[11px] text-[#687386] sm:block">eSewa, Khalti, Fonepay &amp; COD</p>
                 </div>
               </li>
-              <li className="flex items-center gap-3 px-2 lg:justify-center">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#0e3a73]/25 text-[#0e3a73]">
-                  <LockIcon className="h-4 w-4" />
-                </span>
-                <div>
-                  <p className="text-xs font-bold text-[#111827]">Secure checkout</p>
-                  <p className="text-[11px] text-slate-500">eSewa, Khalti, Fonepay &amp; COD</p>
+              <li className="flex items-center gap-2.5 px-1 sm:px-3 lg:justify-center">
+                <ShieldIcon className="h-4 w-4 shrink-0 text-[#123C70]" />
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-semibold text-[#202B3C]">Customer Support</p>
+                  <p className="hidden truncate text-[11px] text-[#687386] sm:block">Dedicated assistance from Kathmandu</p>
                 </div>
               </li>
-              <li className="flex items-center gap-3 px-2 lg:justify-center">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#0e3a73]/25 text-[#0e3a73]">
-                  <MapPinIcon className="h-4 w-4" />
-                </span>
-                <div>
-                  <p className="text-xs font-bold text-[#111827]">Distance delivery</p>
-                  <p className="text-[11px] text-slate-500">Live fee from your pinned drop</p>
+              <li className="flex items-center gap-2.5 px-1 sm:px-3 lg:justify-center">
+                <MapPinIcon className="h-4 w-4 shrink-0 text-[#123C70]" />
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-semibold text-[#202B3C]">Nepal Delivery</p>
+                  <p className="hidden truncate text-[11px] text-[#687386] sm:block">Live distance rates from our hub</p>
                 </div>
               </li>
             </ul>
 
-            {data && data.length > 0 && !query && !category && !minPrice && !maxPrice && !inStockOnly && (
+            {data && data.length > 0 && !query && !category && !brand && !minPrice && !maxPrice && !inStockOnly && (
               <Showcase
                 products={data}
                 onSelectCategory={setCategory}
+                onApplyBudget={(min, max) => {
+                  setMinPrice(min);
+                  setMaxPrice(max);
+                }}
                 onQuickView={setQuickViewProduct}
                 onAddToCart={(prod) => handleAddToCart(prod, 1)}
                 onToggleWishlist={handleToggleWishlist}
+                onNotify={(msg) => setToast(msg)}
               />
             )}
 
-            <section id="all-products" className="scroll-mt-36 space-y-6 pt-4">
-              <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-200/80 pb-4">
+            {/* Catalog / Product Listing Section */}
+            <section id="all-products" className="scroll-mt-36 space-y-6 border-t border-[#E5E9F0] pt-8">
+              <nav aria-label="Catalog breadcrumb" className="flex items-center gap-1.5 text-xs text-[#687386]">
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="font-medium text-[#687386] hover:text-[#123C70]"
+                >
+                  Home
+                </button>
+                <span aria-hidden="true">/</span>
+                <span className="font-semibold text-[#202B3C]">
+                  {category || "All Products"}
+                </span>
+              </nav>
+
+              <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E5E9F0] pb-4">
                 <div>
-                  <h2 className="text-xl font-bold tracking-tight text-[#111827] sm:text-2xl">
+                  <h2 className="text-xl font-bold tracking-tight text-[#202B3C] sm:text-2xl">
                     {category ? `${category} products` : "Our products"}
                   </h2>
                   {data && data.length > 0 && (
-                    <p role="status" className="mt-1 text-sm text-slate-500">
-                      Showing {filtered.length} of {data.length} products
+                    <p role="status" className="mt-1 text-sm text-[#687386]">
+                      Showing {visibleProducts.length} of {filtered.length} matching products ({data.length} total)
                     </p>
                   )}
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setMobileFiltersOpen(true)}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E9F0] bg-white px-3 py-1.5 text-xs font-semibold text-[#202B3C] hover:border-[#123C70] lg:hidden"
+                  >
+                    Filters{hasActiveFilters ? " (Active)" : ""}
+                  </button>
+
                   <div
                     role="group"
                     aria-label="Grid density"
-                    className="hidden items-center rounded-lg border border-slate-200 bg-white p-0.5 text-[11px] font-semibold lg:inline-flex"
+                    className="hidden items-center rounded-lg border border-[#E5E9F0] bg-white p-0.5 text-[11px] font-semibold lg:inline-flex"
                   >
                     <button
                       type="button"
@@ -346,8 +400,8 @@ export default function App() {
                       aria-pressed={gridDensity === "comfort"}
                       className={`rounded-md px-2.5 py-1 transition ${
                         gridDensity === "comfort"
-                          ? "bg-[#0e3a73] text-white"
-                          : "text-slate-600 hover:text-[#111827]"
+                          ? "bg-[#123C70] text-white"
+                          : "text-[#687386] hover:text-[#202B3C]"
                       }`}
                     >
                       3-col
@@ -358,8 +412,8 @@ export default function App() {
                       aria-pressed={gridDensity === "compact"}
                       className={`rounded-md px-2.5 py-1 transition ${
                         gridDensity === "compact"
-                          ? "bg-[#0e3a73] text-white"
-                          : "text-slate-600 hover:text-[#111827]"
+                          ? "bg-[#123C70] text-white"
+                          : "text-[#687386] hover:text-[#202B3C]"
                       }`}
                     >
                       4-col
@@ -370,7 +424,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={resetFilters}
-                      className="text-xs font-semibold text-[#0e3a73] hover:underline"
+                      className="text-xs font-semibold text-[#123C70] hover:underline"
                     >
                       Clear active filters
                     </button>
@@ -384,20 +438,30 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => setQuery("")}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 font-medium text-[#111827] hover:border-slate-300"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E9F0] bg-[#F5F7FA] px-3 py-1 font-medium text-[#202B3C] hover:border-[#123C70]"
                     >
                       <span>Search: &ldquo;{query.trim()}&rdquo;</span>
-                      <CloseIcon className="h-3 w-3 text-slate-400" />
+                      <CloseIcon className="h-3 w-3 text-[#687386]" />
                     </button>
                   )}
                   {category && (
                     <button
                       type="button"
                       onClick={() => setCategory("")}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 font-medium text-[#111827] hover:border-slate-300"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E9F0] bg-[#F5F7FA] px-3 py-1 font-medium text-[#202B3C] hover:border-[#123C70]"
                     >
                       <span>Category: {category}</span>
-                      <CloseIcon className="h-3 w-3 text-slate-400" />
+                      <CloseIcon className="h-3 w-3 text-[#687386]" />
+                    </button>
+                  )}
+                  {brand && (
+                    <button
+                      type="button"
+                      onClick={() => setBrand("")}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E9F0] bg-[#F5F7FA] px-3 py-1 font-medium text-[#202B3C] hover:border-[#123C70]"
+                    >
+                      <span>Brand: {brand}</span>
+                      <CloseIcon className="h-3 w-3 text-[#687386]" />
                     </button>
                   )}
                   {(minPrice.trim() || maxPrice.trim()) && (
@@ -407,38 +471,41 @@ export default function App() {
                         setMinPrice("");
                         setMaxPrice("");
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 font-medium text-[#111827] hover:border-slate-300"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E9F0] bg-[#F5F7FA] px-3 py-1 font-medium text-[#202B3C] hover:border-[#123C70]"
                     >
                       <span>
                         Price: {minPrice || "0"} - {maxPrice || "Any"}
                       </span>
-                      <CloseIcon className="h-3 w-3 text-slate-400" />
+                      <CloseIcon className="h-3 w-3 text-[#687386]" />
                     </button>
                   )}
                   {inStockOnly && (
                     <button
                       type="button"
                       onClick={() => setInStockOnly(false)}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 font-medium text-[#111827] hover:border-slate-300"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E9F0] bg-[#F5F7FA] px-3 py-1 font-medium text-[#202B3C] hover:border-[#123C70]"
                     >
                       <span>In stock only</span>
-                      <CloseIcon className="h-3 w-3 text-slate-400" />
+                      <CloseIcon className="h-3 w-3 text-[#687386]" />
                     </button>
                   )}
                 </div>
               )}
 
-              <div className="grid items-start gap-8 lg:grid-cols-[232px_minmax(0,1fr)] xl:gap-10">
-                <aside aria-label="Catalog filters" className="lg:sticky lg:top-36">
+              <div className="grid items-start gap-8 lg:grid-cols-[248px_minmax(0,1fr)] xl:gap-9">
+                <aside aria-label="Catalog filters" className="hidden lg:sticky lg:top-36 lg:block">
                   <SearchFilters
                     category={category}
+                    brand={brand}
                     sortBy={sortBy}
                     minPrice={minPrice}
                     maxPrice={maxPrice}
                     inStockOnly={inStockOnly}
                     categories={categories}
+                    brands={brands}
                     hasActiveFilters={hasActiveFilters}
                     onCategoryChange={setCategory}
+                    onBrandChange={setBrand}
                     onSortChange={setSortBy}
                     onMinPriceChange={setMinPrice}
                     onMaxPriceChange={setMaxPrice}
@@ -471,29 +538,43 @@ export default function App() {
                             <button
                               type="button"
                               onClick={resetFilters}
-                              className="rounded-full bg-[#0e3a73] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#092952] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0e3a73]"
+                              className="rounded-lg bg-[#123C70] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0E315C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#123C70]"
                             >
                               Clear filters
                             </button>
                           }
                         />
                       ) : (
-                        <ul
-                          className={`grid grid-cols-1 gap-x-7 gap-y-10 sm:grid-cols-2 ${
-                            gridDensity === "compact" ? "lg:grid-cols-4" : "lg:grid-cols-3"
-                          }`}
-                        >
-                          {filtered.map((p) => (
-                            <ProductCard
-                              key={p.id}
-                              product={p}
-                              onAddToCart={(prod) => handleAddToCart(prod, 1)}
-                              onQuickView={setQuickViewProduct}
-                              onToggleWishlist={handleToggleWishlist}
-                              onNotify={(msg) => setToast(msg)}
-                            />
-                          ))}
-                        </ul>
+                        <>
+                          <ul
+                            className={`grid grid-cols-2 gap-3 sm:gap-5 ${
+                              gridDensity === "compact" ? "lg:grid-cols-4" : "lg:grid-cols-3"
+                            }`}
+                          >
+                            {visibleProducts.map((p) => (
+                              <ProductCard
+                                key={p.id}
+                                product={p}
+                                onAddToCart={(prod) => handleAddToCart(prod, 1)}
+                                onQuickView={setQuickViewProduct}
+                                onToggleWishlist={handleToggleWishlist}
+                                onNotify={(msg) => setToast(msg)}
+                              />
+                            ))}
+                          </ul>
+
+                          {filtered.length > visibleLimit && (
+                            <div className="mt-8 flex justify-center">
+                              <button
+                                type="button"
+                                onClick={() => setVisibleLimit((n) => n + 12)}
+                                className="rounded-lg border border-[#123C70] bg-white px-6 py-2.5 text-xs font-bold text-[#123C70] transition hover:bg-[#123C70] hover:text-white"
+                              >
+                                Load More Products ({filtered.length - visibleLimit} remaining)
+                              </button>
+                            </div>
+                          )}
+                        </>
                       )}
                     </>
                   )}
@@ -598,10 +679,13 @@ export default function App() {
         <button
           type="button"
           onClick={handleCartClick}
-          className="inline-flex items-center gap-1 rounded-full bg-[#f4c430] px-3.5 py-1.5 text-[11px] font-bold text-[#111827]"
+          aria-label={`Open cart (${cartCount})`}
+          className="inline-flex items-center gap-1.5 rounded-full bg-[#f4c430] px-3 py-1.5 text-[11px] font-bold text-[#111827]"
         >
           <CartIcon className="h-3.5 w-3.5" />
-          <span>Cart ({cartCount})</span>
+          <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#123C70] px-1 text-[10px] font-bold text-white">
+            {cartCount}
+          </span>
         </button>
       </nav>
 
@@ -648,6 +732,61 @@ export default function App() {
       />
 
       <AuthModal onSuccess={handleAuthSuccess} />
+
+      {mobileFiltersOpen && (
+        <div
+          className="fixed inset-0 z-50 flex justify-end bg-[#202B3C]/50 backdrop-blur-xs lg:hidden"
+          role="presentation"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setMobileFiltersOpen(false);
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Catalog filter drawer"
+            className="flex h-full w-full max-w-xs flex-col bg-white p-5 shadow-2xl overflow-y-auto"
+          >
+            <div className="mb-4 flex items-center justify-between border-b border-[#E5E9F0] pb-3">
+              <h3 className="text-base font-bold text-[#202B3C]">Filter Catalog</h3>
+              <button
+                type="button"
+                onClick={() => setMobileFiltersOpen(false)}
+                aria-label="Close filters"
+                className="rounded-lg border border-[#E5E9F0] p-1.5 text-[#687386]"
+              >
+                <CloseIcon className="h-4 w-4" />
+              </button>
+            </div>
+            <SearchFilters
+              idPrefix="mobile"
+              category={category}
+              brand={brand}
+              sortBy={sortBy}
+              minPrice={minPrice}
+              maxPrice={maxPrice}
+              inStockOnly={inStockOnly}
+              categories={categories}
+              brands={brands}
+              hasActiveFilters={hasActiveFilters}
+              onCategoryChange={setCategory}
+              onBrandChange={setBrand}
+              onSortChange={setSortBy}
+              onMinPriceChange={setMinPrice}
+              onMaxPriceChange={setMaxPrice}
+              onInStockChange={setInStockOnly}
+              onResetFilters={resetFilters}
+            />
+            <button
+              type="button"
+              onClick={() => setMobileFiltersOpen(false)}
+              className="mt-4 w-full rounded-lg bg-[#123C70] py-2.5 text-sm font-semibold text-white"
+            >
+              Show {filtered.length} products
+            </button>
+          </div>
+        </div>
+      )}
 
       {data && !adminOpen && <CompareTray products={data} />}
 

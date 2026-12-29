@@ -48,7 +48,7 @@ export const DEFAULT_HERO_SLIDES: HeroSlide[] = [
     imageAlt: "Minimal black LED desk lamp on wooden desk",
     primaryLabel: "Shop Home Deals",
     categoryFilter: "Home",
-    secondaryLabel: "Browse All Objects",
+    secondaryLabel: "View All Products",
     secondaryAction: "all",
   },
 ];

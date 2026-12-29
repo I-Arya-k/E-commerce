@@ -1,6 +1,7 @@
 export interface Product {
   id: number | string;
   name: string;
+  brand?: string;
   description: string;
   longDescription?: string;
   price: number;
@@ -16,6 +17,7 @@ export interface Product {
   reviewCount?: number;
   colorway?: string;
   specs?: string[];
+  createdAt?: string;
 }
 
 export interface CartItem extends Product {
@@ -132,4 +134,4 @@ export interface HeroSlide {
   featuredProductName?: string;
 }
 
-export type SortOption = "featured" | "price-asc" | "price-desc" | "rating";
+export type SortOption = "featured" | "price-asc" | "price-desc" | "newest" | "rating";

@@ -604,7 +604,7 @@ export function CartDrawer({
                 type="button"
                 disabled={placingOrder}
                 onClick={() => void handleBuyClick()}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#0072bc] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#0072bc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12233a] disabled:opacity-60"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#123C70] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#0E315C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#123C70] disabled:opacity-60"
               >
                 <CartIcon className="h-4 w-4 shrink-0" />
                 <span>
@@ -617,16 +617,16 @@ export function CartDrawer({
               <button
                 type="button"
                 onClick={() => clear()}
-                className="w-full rounded-full border border-[#c9d8e8] px-4 py-2 text-xs font-semibold text-[#33465f] transition hover:border-[#12233a] hover:text-[#12233a] focus-visible:outline-2 focus-visible:outline-[#12233a]"
+                className="w-full rounded-lg border border-[#E5E9F0] px-4 py-2 text-xs font-semibold text-[#687386] transition hover:border-[#123C70] hover:text-[#202B3C] focus-visible:outline-2 focus-visible:outline-[#123C70]"
               >
                 Clear cart
               </button>
             </div>
           )}
 
-          <p className="mt-3 flex items-center justify-center gap-1.5 text-[11px] text-[#66768c]">
-            <ShieldIcon className="h-3.5 w-3.5 text-[#215C44]" />
-            <span>30-day returns &amp; 2-year hardware warranty included</span>
+              <p className="mt-3 flex items-center justify-center gap-1.5 text-[11px] text-[#687386]">
+            <ShieldIcon className="h-3.5 w-3.5 text-[#16865B]" />
+            <span>UrbanMarket warranty &amp; distance tracking included</span>
           </p>
         </div>
       </aside>

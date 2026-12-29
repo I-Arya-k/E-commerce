@@ -141,3 +141,126 @@ export function MapPinIcon({ className = "h-4 w-4", ...props }: IconProps) {
     </svg>
   );
 }
+
+/**
+ * Flipkart-inspired two-tone vector sticker icon per storefront department.
+ * Uses navy strokes with a warm yellow (or white when active) highlight accent.
+ */
+export function CategoryStickerIcon({
+  category,
+  active = false,
+  className = "h-5 w-5",
+}: {
+  category: string;
+  active?: boolean;
+  className?: string;
+}) {
+  const key = category.trim().toLowerCase();
+  const accent = active ? "#FFFFFF" : "#F5B82E";
+  const ink = "#123C70";
+
+  if (!key) {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+        <path
+          d="M5 8.5h14l-1 11.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 20L5 8.5Z"
+          fill={accent}
+          fillOpacity="0.35"
+          stroke={ink}
+          strokeWidth="1.7"
+          strokeLinejoin="round"
+        />
+        <path d="M8.5 8.5V6.5a3.5 3.5 0 0 1 7 0v2" stroke={ink} strokeWidth="1.7" strokeLinecap="round" />
+        <path d="M9.5 13.5c.8 1 1.7 1.4 2.5 1.4s1.7-.4 2.5-1.4" stroke={ink} strokeWidth="1.7" strokeLinecap="round" />
+      </svg>
+    );
+  }
+
+  if (key.includes("mobile") || key.includes("phone")) {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+        <rect x="7" y="3" width="10" height="18" rx="2" stroke={ink} strokeWidth="1.7" />
+        <rect x="9" y="5.5" width="6" height="10.5" rx="0.8" fill={accent} />
+        <circle cx="12" cy="18.3" r="0.9" fill={ink} />
+      </svg>
+    );
+  }
+
+  if (key.includes("electronic") || (key.includes("audio") && !key.includes("tv"))) {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+        <path d="M4.5 14v-2a7.5 7.5 0 0 1 15 0v2" stroke={ink} strokeWidth="1.7" strokeLinecap="round" />
+        <rect x="3.5" y="13.5" width="3.5" height="6" rx="1.2" fill={accent} stroke={ink} strokeWidth="1.6" />
+        <rect x="17" y="13.5" width="3.5" height="6" rx="1.2" fill={accent} stroke={ink} strokeWidth="1.6" />
+      </svg>
+    );
+  }
+
+  if (key.includes("tv")) {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+        <rect x="3" y="4.5" width="18" height="11.5" rx="1.8" stroke={ink} strokeWidth="1.7" />
+        <path d="M4.5 13.5h15" stroke={accent} strokeWidth="2.5" strokeLinecap="round" />
+        <path d="M12 16v3.5M8 19.5h8" stroke={ink} strokeWidth="1.7" strokeLinecap="round" />
+      </svg>
+    );
+  }
+
+  if (key.includes("appliance")) {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+        <rect x="6" y="3" width="12" height="18" rx="2" stroke={ink} strokeWidth="1.7" />
+        <path d="M6 9.5h12" stroke={ink} strokeWidth="1.6" />
+        <rect x="8.2" y="5" width="7.6" height="2.6" rx="0.6" fill={accent} />
+        <path d="M9 12.5v3" stroke={ink} strokeWidth="1.7" strokeLinecap="round" />
+      </svg>
+    );
+  }
+
+  if (key.includes("kitchen") || key.includes("cook")) {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+        <path d="M6.5 10h11v6.5a3 3 0 0 1-3 3h-5a3 3 0 0 1-3-3V10Z" fill={accent} fillOpacity="0.4" stroke={ink} strokeWidth="1.7" />
+        <path d="M5 10h14M9 7.5h6a1.5 1.5 0 0 1 1.5 1.5v1h-9V9A1.5 1.5 0 0 1 9 7.5Z" stroke={ink} strokeWidth="1.7" strokeLinecap="round" />
+        <path d="M10.5 5.5h3" stroke={ink} strokeWidth="1.7" strokeLinecap="round" />
+      </svg>
+    );
+  }
+
+  if (key.includes("home")) {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+        <path d="M7.5 4.5h9l1.8 6.5H5.7l1.8-6.5Z" fill={accent} stroke={ink} strokeWidth="1.7" strokeLinejoin="round" />
+        <path d="M12 11v8M8.5 19h7" stroke={ink} strokeWidth="1.7" strokeLinecap="round" />
+      </svg>
+    );
+  }
+
+  if (key.includes("workspace") || key.includes("desk")) {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+        <rect x="3" y="5" width="18" height="11" rx="1.8" stroke={ink} strokeWidth="1.7" />
+        <rect x="5" y="13" width="14" height="1.8" rx="0.6" fill={accent} />
+        <path d="M9.5 16v3M14.5 16v3M7.5 19h9" stroke={ink} strokeWidth="1.7" strokeLinecap="round" />
+      </svg>
+    );
+  }
+
+  if (key.includes("accessor") || key.includes("bag") || key.includes("carry")) {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+        <rect x="6.5" y="6.5" width="11" height="13.5" rx="2.5" stroke={ink} strokeWidth="1.7" />
+        <path d="M9.5 6.5V5a2.5 2.5 0 0 1 5 0v1.5" stroke={ink} strokeWidth="1.7" />
+        <rect x="8.5" y="12.5" width="7" height="4.5" rx="1" fill={accent} stroke={ink} strokeWidth="1.5" />
+      </svg>
+    );
+  }
+
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+      <rect x="4.5" y="5.5" width="15" height="13" rx="2" stroke={ink} strokeWidth="1.7" />
+      <path d="M4.5 10h15" stroke={ink} strokeWidth="1.6" />
+      <rect x="7" y="12.5" width="10" height="3.2" rx="0.8" fill={accent} />
+    </svg>
+  );
+}

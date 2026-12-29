@@ -743,7 +743,7 @@ export function QuickViewModal({
                     onAddToCart(product, quantity);
                     onClose();
                   }}
-                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-[#0e3a73] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#092954] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
+                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#123C70] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0E315C] disabled:cursor-not-allowed disabled:bg-[#F5F7FA] disabled:text-[#687386]"
                 >
                   <CartIcon className="h-4 w-4" />
                   {outOfStock
@@ -764,7 +764,7 @@ export function QuickViewModal({
                       onClose();
                     }
                   }}
-                  className="inline-flex flex-1 items-center justify-center rounded-full bg-[#ffc72c] px-5 py-2.5 text-sm font-bold text-[#111827] transition hover:bg-[#f0b917] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
+                  className="inline-flex flex-1 items-center justify-center rounded-lg bg-[#F5B82E] px-5 py-2.5 text-sm font-bold text-[#202B3C] transition hover:bg-[#e5a920] disabled:cursor-not-allowed disabled:bg-[#F5F7FA] disabled:text-[#687386]"
                 >
                   Buy now
                 </button>

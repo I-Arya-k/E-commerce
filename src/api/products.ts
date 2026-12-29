@@ -4,6 +4,7 @@ import { API_BASE_URL, apiFetch } from "./client";
 interface BackendProduct {
   id: number | string;
   name: string;
+  brand?: string | null;
   description?: string | null;
   price: number | string;
   original_price?: number | string | null;
@@ -18,6 +19,7 @@ interface BackendProduct {
   review_count?: number | null;
   colorway?: string | null;
   specs?: string[] | null;
+  created_at?: string | null;
 }
 
 export interface ProductQueryParams {
@@ -81,6 +83,7 @@ export function normalizeProduct(raw: BackendProduct): Product {
   return {
     id: raw.id,
     name: raw.name,
+    brand: raw.brand ?? undefined,
     description: raw.description ?? "",
     price: Number.isFinite(numericPrice) ? numericPrice : 0,
     originalPrice:
@@ -98,6 +101,7 @@ export function normalizeProduct(raw: BackendProduct): Product {
     reviewCount: raw.review_count ?? undefined,
     colorway: raw.colorway ?? undefined,
     specs: raw.specs ?? undefined,
+    createdAt: raw.created_at ?? undefined,
   };
 }
 

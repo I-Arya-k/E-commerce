@@ -2,22 +2,26 @@ import type { SortOption } from "../types";
 
 interface SearchFiltersProps {
   category: string;
+  brand?: string;
   sortBy: SortOption;
   minPrice: string;
   maxPrice: string;
   inStockOnly: boolean;
   categories: string[];
+  brands?: string[];
   hasActiveFilters?: boolean;
   onCategoryChange: (value: string) => void;
+  onBrandChange?: (value: string) => void;
   onSortChange: (value: SortOption) => void;
   onMinPriceChange: (value: string) => void;
   onMaxPriceChange: (value: string) => void;
   onInStockChange: (value: boolean) => void;
   onResetFilters?: () => void;
+  idPrefix?: string;
 }
 
 const fieldClass =
-  "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-[#111827] transition focus:border-[#0e3a73] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0e3a73]/15";
+  "w-full rounded-lg border border-[#E5E9F0] bg-white px-3 py-2 text-xs text-[#202B3C] transition focus:border-[#123C70] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#123C70]/15";
 
 const PRICE_PRESETS = [
   { label: "Under Rs. 5,000", min: "", max: "5000" },
@@ -27,32 +31,38 @@ const PRICE_PRESETS = [
 
 export function SearchFilters({
   category,
+  brand = "",
   sortBy,
   minPrice,
   maxPrice,
   inStockOnly,
   categories,
+  brands = [],
   hasActiveFilters = false,
   onCategoryChange,
+  onBrandChange,
   onSortChange,
   onMinPriceChange,
   onMaxPriceChange,
   onInStockChange,
   onResetFilters,
+  idPrefix = "",
 }: SearchFiltersProps) {
+  const cid = (name: string) => (idPrefix ? `${idPrefix}-${name}` : name);
+
   return (
     <form
       aria-label="Filter products"
       onSubmit={(e) => e.preventDefault()}
-      className="space-y-6 lg:border-r lg:border-slate-200/70 lg:pr-8"
+      className="space-y-5 rounded-xl border border-[#E5E9F0] bg-white p-5"
     >
-      <div className="flex items-center justify-between border-b border-slate-200/70 pb-3">
-        <h3 className="text-sm font-semibold text-[#111827]">Filters</h3>
+      <div className="flex items-center justify-between border-b border-[#E5E9F0] pb-3">
+        <h3 className="text-sm font-bold text-[#202B3C]">Filters</h3>
         {hasActiveFilters && onResetFilters && (
           <button
             type="button"
             onClick={onResetFilters}
-            className="text-xs font-medium text-[#0e3a73] hover:underline"
+            className="text-xs font-semibold text-[#123C70] hover:underline"
           >
             Reset
           </button>
@@ -62,13 +72,13 @@ export function SearchFilters({
       {/* Category */}
       <div className="space-y-2">
         <label
-          htmlFor="category"
-          className="block text-xs font-medium text-slate-500"
+          htmlFor={cid("category")}
+          className="block text-[11px] font-semibold uppercase tracking-wide text-[#687386]"
         >
           Category
         </label>
         <select
-          id="category"
+          id={cid("category")}
           value={category}
           onChange={(e) => onCategoryChange(e.target.value)}
           className={fieldClass}
@@ -82,16 +92,43 @@ export function SearchFilters({
         </select>
       </div>
 
+      {/* Brand (rendered only when real brands exist in catalog) */}
+      {brands.length > 0 && onBrandChange && (
+        <div className="space-y-2 border-t border-[#F5F7FA] pt-4">
+          <label
+            htmlFor={cid("brand")}
+            className="block text-[11px] font-semibold uppercase tracking-wide text-[#687386]"
+          >
+            Brand
+          </label>
+          <select
+            id={cid("brand")}
+            value={brand}
+            onChange={(e) => onBrandChange(e.target.value)}
+            className={fieldClass}
+          >
+            <option value="">All brands</option>
+            {brands.map((b) => (
+              <option key={b} value={b}>
+                {b}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+
       {/* Price Range */}
-      <div className="space-y-3 border-t border-slate-100 pt-5">
-        <p className="text-xs font-medium text-slate-500">Price (Rs.)</p>
+      <div className="space-y-3 border-t border-[#F5F7FA] pt-4">
+        <p className="text-[11px] font-semibold uppercase tracking-wide text-[#687386]">
+          Price Range (Rs.)
+        </p>
         <div className="grid grid-cols-2 gap-2">
           <div>
-            <label htmlFor="min-price" className="sr-only">
+            <label htmlFor={cid("min-price")} className="sr-only">
               Minimum price (Rs.)
             </label>
             <input
-              id="min-price"
+              id={cid("min-price")}
               type="number"
               min="0"
               inputMode="numeric"
@@ -102,11 +139,11 @@ export function SearchFilters({
             />
           </div>
           <div>
-            <label htmlFor="max-price" className="sr-only">
+            <label htmlFor={cid("max-price")} className="sr-only">
               Maximum price (Rs.)
             </label>
             <input
-              id="max-price"
+              id={cid("max-price")}
               type="number"
               min="0"
               inputMode="numeric"
@@ -118,7 +155,7 @@ export function SearchFilters({
           </div>
         </div>
 
-        <ul className="space-y-1 pt-1">
+        <ul className="space-y-1 pt-0.5">
           {PRICE_PRESETS.map((preset) => {
             const active = minPrice === preset.min && maxPrice === preset.max;
             return (
@@ -131,14 +168,14 @@ export function SearchFilters({
                   }}
                   className={`flex w-full items-center gap-2 rounded-md py-1 text-left text-xs transition ${
                     active
-                      ? "font-semibold text-[#0e3a73]"
-                      : "text-slate-600 hover:text-[#111827]"
+                      ? "font-semibold text-[#123C70]"
+                      : "text-[#687386] hover:text-[#202B3C]"
                   }`}
                 >
                   <span
                     aria-hidden="true"
                     className={`h-1.5 w-1.5 rounded-full ${
-                      active ? "bg-[#0e3a73]" : "bg-slate-300"
+                      active ? "bg-[#123C70]" : "bg-[#E5E9F0]"
                     }`}
                   />
                   {preset.label}
@@ -150,38 +187,39 @@ export function SearchFilters({
       </div>
 
       {/* Availability */}
-      <div className="border-t border-slate-100 pt-5">
-        <p className="mb-2.5 text-xs font-medium text-slate-500">
+      <div className="border-t border-[#F5F7FA] pt-4">
+        <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-wide text-[#687386]">
           Availability
         </p>
-        <label className="inline-flex cursor-pointer items-center gap-2.5 text-xs font-medium text-[#111827]">
+        <label className="inline-flex cursor-pointer items-center gap-2.5 text-xs font-medium text-[#202B3C]">
           <input
             type="checkbox"
             checked={inStockOnly}
             onChange={(e) => onInStockChange(e.target.checked)}
-            className="h-4 w-4 rounded border-slate-300 accent-[#0e3a73]"
+            className="h-4 w-4 rounded border-[#E5E9F0] accent-[#123C70]"
           />
           <span>In stock only</span>
         </label>
       </div>
 
       {/* Sort By */}
-      <div className="space-y-2 border-t border-slate-100 pt-5">
+      <div className="space-y-2 border-t border-[#F5F7FA] pt-4">
         <label
-          htmlFor="sort"
-          className="block text-xs font-medium text-slate-500"
+          htmlFor={cid("sort")}
+          className="block text-[11px] font-semibold uppercase tracking-wide text-[#687386]"
         >
           Sort by
         </label>
         <select
-          id="sort"
+          id={cid("sort")}
           value={sortBy}
           onChange={(e) => onSortChange(e.target.value as SortOption)}
           className={fieldClass}
         >
-          <option value="featured">Featured</option>
+          <option value="featured">Recommended</option>
           <option value="price-asc">Price: Low to High</option>
           <option value="price-desc">Price: High to Low</option>
+          <option value="newest">Newest</option>
           <option value="rating">Highest Rated</option>
         </select>
       </div>
