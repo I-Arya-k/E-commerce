@@ -27,7 +27,11 @@
 | BUG-018 | TC-071 | No message when a promo code stops working | Low | Open |
 | BUG-019 | TC-074 | No payment steps when ordering with eSewa | Medium | Open |
 | BUG-020 | TC-075 | The customer's address and phone still show after signing out | High | Open |
-
+| BUG-021 | TC-076 | The order list shows no products and Rs. 0 | High | Open |
+| BUG-022 | TC-079 | The receipt from order history is empty and shows the wrong payment method | High | Open |
+| BUG-023 | TC-084 | The Refresh button doesn't update the order status | Medium | Open |
+| BUG-024 | TC-084 | Status History shows Pending for every step | Medium | Open |
+| BUG-025 | Extra check | Wrong shipped date on an order | Low | Open |
 
 ## BUG-001: Banner button opens an empty page when the category has no products
 
@@ -173,3 +177,39 @@
 - **Expected:** The delivery form is empty
 - **Actual:** The last customer's name, phone number and address show
 - **Evidence:** [View](screenshots/TC-075-after-sign-out.png)
+
+
+## BUG-021: The order list shows no products and Rs. 0
+
+- **Steps:** Place an order > refresh the page > click Orders
+- **Expected:** Each order shows its products and total
+- **Actual:** No products show, and Total, Items Purchased and Active Spend are 0 until Details & History is opened
+- **Evidence:** [1](screenshots/TC-076-order-list-1.png), [2](screenshots/TC-076-order-list-2.png)
+
+## BUG-022: The receipt from order history is empty and shows the wrong payment method
+
+- **Steps:** Place an order with eSewa > refresh the page > click Orders > click Receipt
+- **Expected:** The product, address, eSewa and Rs. 2,059 show
+- **Actual:** It shows Cash on Delivery, no product, no address and Rs. 0
+- **Evidence:** [Receipt](screenshots/TC-079-esewa-receipt.png), [Downloaded file](screenshots/TC-080-download.png)
+
+## BUG-023: The Refresh button doesn't update the order status
+
+- **Steps:** Customer opens Details & History on an order > admin confirms it > customer clicks Refresh
+- **Expected:** The order shows Confirmed
+- **Actual:** It still shows Pending. It only changes after reloading the whole page
+- **Evidence:** [After Refresh](screenshots/TC-084-customer-1.png), [After reloading](screenshots/TC-084-customer-2.png)
+
+## BUG-024: Status History shows Pending for every step
+
+- **Steps:** Admin confirms an order > customer reloads the page > opens Details & History
+- **Expected:** The history shows Pending, then Confirmed
+- **Actual:** Both lines show Pending
+- **Evidence:** [View](screenshots/TC-084-customer-3.png)
+
+## BUG-025: Wrong shipped date on an order
+
+- **Steps:** Admin marks an order as shipped on 29 December > customer opens Orders
+- **Expected:** Shipped: Dec 29, 2026
+- **Actual:** Shipped: Dec 30, 2026
+- **Evidence:** [View](screenshots/TC-085-cancel-shipped-2.png)

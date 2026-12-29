@@ -109,3 +109,20 @@
 | TC-073 | Check the stock and cart after the order | The stock goes down and the cart is empty |
 | TC-074 | Choose eSewa and place an order | The customer gets steps to pay |
 | TC-075 | Sign out after filling in the address | The next person can't see the address and phone |
+
+
+## Part 7: Order history, cancel and receipt
+
+| Test code | What to do | Expected |
+|---|---|---|
+| TC-076 | Open Orders after a refresh | All orders show with the right products and totals |
+| TC-077 | Click Details & History on an order | The products, address and status history show |
+| TC-078 | Filter the orders by status | Only orders with that status show |
+| TC-079 | Open the receipt of the eSewa order | Payment, address, delivery fee and total are correct |
+| TC-080 | Click Download Receipt and open the file | The file has the same details as the receipt |
+| TC-081 | Cancel a pending order | The status is Cancelled and the button is gone |
+| TC-082 | Check the stock after cancelling | The stock goes back up |
+| TC-083 | Click Buy all again | The same products and quantity go into the cart |
+| TC-084 | Admin confirms an order | The customer sees Confirmed and the right history |
+| TC-085 | Admin ships an order | The customer can't cancel it any more |
+

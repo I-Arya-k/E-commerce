@@ -122,6 +122,23 @@
 | TC-074 | Placed an order with eSewa | The customer gets steps to pay | Fail (BUG-019) | [1](screenshots/TC-074-esewa-1.png), [2](screenshots/TC-074-esewa-2.png) |
 | TC-075 | Signed out and opened the cart as a guest | The address and phone are gone | Fail (BUG-020) | [View](screenshots/TC-075-after-sign-out.png) |
 
+## Part 7: Order history, cancel and receipt
+
+**Result:** 10 tests, 7 passed, 3 failed
+
+| Test code | What was done | Expected | Result | Evidence |
+|---|---|---|---|---|
+| TC-076 | Opened Orders after a refresh | All orders show with the right products and totals | Fail (BUG-021) | [1](screenshots/TC-076-order-list-1.png), [2](screenshots/TC-076-order-list-2.png) |
+| TC-077 | Clicked Details & History | The products, address and status history show | Pass | [View](screenshots/TC-077-order-details.png) |
+| TC-078 | Filtered by Pending, then Delivered | 3 orders show, then "No orders found" | Pass | [1](screenshots/TC-078-filter-pending.png), [2](screenshots/TC-078-filter-delivered.png) |
+| TC-079 | Opened the receipt of the eSewa order | Payment, address, delivery fee and total are correct | Fail (BUG-022) | [View](screenshots/TC-079-esewa-receipt.png) |
+| TC-080 | Downloaded the receipt and opened it | The file matches the receipt on the screen | Pass | [View](screenshots/TC-080-download.png) |
+| TC-081 | Cancelled a pending order | The status is Cancelled and the button is gone | Pass | [View](screenshots/TC-081-cancel.png) |
+| TC-082 | Checked the stock after cancelling | The stock goes from 36 to 37 | Pass | [View](screenshots/TC-082-stock-back.png) |
+| TC-083 | Clicked Buy all again | 2 Steel Water Bottles go into the cart | Pass | [View](screenshots/TC-083-buy-again.png) |
+| TC-084 | Admin confirmed an order | The customer sees Confirmed and the right history | Fail (BUG-023, BUG-024) | [1](screenshots/TC-084-admin-confirm.png), [2](screenshots/TC-084-customer-1.png), [3](screenshots/TC-084-customer-3.png) |
+| TC-085 | Admin shipped the order, then the customer tried to cancel it | The order can't be cancelled | Pass | [1](screenshots/TC-085-cancel-shipped-1.png), [2](screenshots/TC-085-cancel-shipped-2.png) |
+
 ## UI review
 
 - With few categories, the menu items are too far apart ([View](screenshots/UI-001-category-spacing.png)).
@@ -143,3 +160,7 @@
 - Suggestion: Clear cart could ask "Are you sure?" first, because one click removes everything.
 - The order page and receipt also say "Drop pin" and "Delivery Pin", but the map was removed ([View](screenshots/TC-072-receipt-2.png)).
 - Question for the developer: is Rs. 5,570 delivery to Pokhara correct for a Rs. 1,999 bottle ([View](screenshots/TC-066-far-area.png))?
+- Suggestion: Cancel Order could ask "Are you sure?" first, because the customer can't undo it.
+- Reloading the page closes Orders and goes back to the homepage, so the customer has to open Orders again.
+- The message "Cannot cancel an order" has a success tick ([View](screenshots/TC-085-cancel-shipped-1.png)).
+- Hide History hides the status history but not the product, which only appears after opening Details & History (see BUG-021).
