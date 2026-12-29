@@ -164,3 +164,17 @@
 | TC-110 | Pause a promo code, then delete it | The code stops working, then it is gone |
 | TC-111 | Add a banner | It shows on the homepage |
 | TC-112 | Open the homepage in another browser | The new banner shows for customers too |
+
+
+## Part 10: Mobile view and error handling
+
+| Test code | What to do | Expected |
+|---|---|---|
+| TC-113 | Open the homepage and menu on a phone screen | Everything fits and the menu works |
+| TC-114 | Use the filters and open a product on a phone screen | Both are easy to read and use |
+| TC-115 | Open the cart and delivery form on a phone screen | All fields and buttons fit and can be used |
+| TC-116 | Open the Admin Panel on a phone screen | The products and buttons can be used |
+| TC-117 | Open the site when the backend is stopped | A clear message shows, and Try again works later |
+| TC-118 | Refresh while signed in when the backend is stopped | The user is still signed in when the backend is back |
+| TC-119 | Add a product when the backend is stopped | A clear message shows and the cart doesn't change |
+| TC-120 | Double-click Proceed to Pay on slow internet | Only one order is placed |

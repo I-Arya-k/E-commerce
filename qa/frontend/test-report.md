@@ -5,6 +5,12 @@
 - **Environment:** Local, http://localhost:5173, backend in Docker
 - **Version tested:** dcb26d3
 
+## Summary
+
+**Result:** 120 tests, 85 passed, 35 failed
+
+**Bugs found:** 36 (9 High, 15 Medium, 12 Low). See [bug-report.md](bug-report.md).
+
 ## Part 1: Homepage, menu and banners
 
 **Result:** 10 tests, 5 passed, 5 failed
@@ -180,6 +186,21 @@
 | TC-111 | Added QA Test Banner | It shows on the homepage | Pass | [1](screenshots/TC-111-banner-admin.png), [2](screenshots/TC-111-banner-store.png) |
 | TC-112 | Opened the homepage in another browser | The new banner shows for customers too | Fail (BUG-033) | [View](screenshots/TC-112-banner-customer.png) |
 
+## Part 10: Mobile view and error handling
+
+**Result:** 8 tests, 4 passed, 4 failed
+
+| Test code | What was done | Expected | Result | Evidence |
+|---|---|---|---|---|
+| TC-113 | Opened the homepage on iPhone SE size and chose Kitchen in the menu | Everything fits and the Kitchen products show | Fail (BUG-004) | [1](screenshots/TC-113-mobile-home-2.png), [2](screenshots/TC-113-mobile-menu.png), [3](screenshots/TC-113-mobile-jump.png) |
+| TC-114 | Opened the filters and a product on a phone screen | Both are easy to read and use | Pass | [1](screenshots/TC-114-mobile-filters.png), [2](screenshots/TC-114-mobile-product-2.png) |
+| TC-115 | Opened the cart on a phone screen | All details and buttons fit | Pass | [1](screenshots/TC-115-mobile-cart-1.png), [2](screenshots/TC-115-mobile-cart-2.png) |
+| TC-116 | Opened the Admin Panel on a phone screen | All tabs and buttons can be used | Fail (BUG-034) | [1](screenshots/TC-116-mobile-admin-1.png), [2](screenshots/TC-116-mobile-admin-3.png) |
+| TC-117 | Refreshed with the backend stopped, then started it | A message shows and Try again works | Pass | [View](screenshots/TC-117-backend-down.png) |
+| TC-118 | Refreshed while signed in with the backend stopped | The user is still signed in when it is back | Fail (BUG-036) | [View](screenshots/TC-118-signed-out.png) |
+| TC-119 | Added a product with the backend stopped | A clear message shows and the cart doesn't change | Fail (BUG-035) | [View](screenshots/TC-119-backend-stopped.png) |
+| TC-120 | Double-clicked Proceed to Pay on slow internet | Only one order is placed | Pass | [1](screenshots/TC-120-double-click-1.png), [2](screenshots/TC-120-double-click-2.png) |
+
 ## UI review
 
 - With few categories, the menu items are too far apart ([View](screenshots/UI-001-category-spacing.png)).
@@ -209,3 +230,7 @@
 - In admin Orders, the boxes at the top change with the filter, so Pending Orders shows 0 on the Shipped filter ([View](screenshots/TC-103-filter-shipped.png)).
 - In admin Orders, the product picture doesn't show ([View](screenshots/TC-104-order-quantity.png)).
 - Suggestion: deleting a promo code could ask "Are you sure?" first.
+- On a phone, Add to cart breaks into 3 lines and Buy now into 2 ([View](screenshots/TC-114-mobile-product-2.png)).
+- On a phone, a long cart name hides the number of products in the top cart button ([View](screenshots/TC-113-mobile-home-2.png)).
+- On a phone, the price and Add to cart are far down the product window, below "At a glance".
+- "Request failed (502)" could be in simpler words, such as "The store is not available right now" ([View](screenshots/TC-117-backend-down.png)).

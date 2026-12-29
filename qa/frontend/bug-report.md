@@ -10,7 +10,7 @@
 | BUG-001 | TC-005 | Banner button opens an empty page when the category has no products | Low | Open |
 | BUG-002 | Extra check | Featured Deals shows products with no discount | Low | Open |
 | BUG-003 | TC-008 | Free delivery over Rs. 10,000 doesn't work | High | Open |
-| BUG-004 | TC-002, TC-009 | The page jumps to the wrong place when filters change | High | Open |
+| BUG-004 | TC-002, TC-009, TC-113 | The page jumps to the wrong place when filters change | High | Open |
 | BUG-005 | TC-010 | Footer links don't open any page | Medium | Open |
 | BUG-006 | TC-014 | Searching by SKU shows no products in the list | Medium | Open |
 | BUG-007 | TC-019, TC-020 | The price filter accepts wrong prices | Low | Open |
@@ -40,6 +40,9 @@
 | BUG-031 | TC-099 | Unclear message when an image is too big | Low | Open |
 | BUG-032 | TC-108 | New promo codes don't work for customers | High | Open |
 | BUG-033 | TC-112 | New banners don't show for customers | Medium | Open |
+| BUG-034 | TC-116 | Media Library can't be opened on a phone | Medium | Open |
+| BUG-035 | TC-119 | Unclear message when adding a product fails | Low | Open |
+| BUG-036 | TC-118 | The user is signed out when the backend is down | Medium | Open |
 
 ## BUG-001: Banner button opens an empty page when the category has no products
 
@@ -67,7 +70,7 @@
 - **Steps:** Homepage > click Kitchen in the menu, or Under Rs. 5,000 in Shop by Budget. Then click Clear active filters
 - **Expected:** The page stays at the product list
 - **Actual:** Choosing a filter jumps to the footer. Clearing it jumps up to the homepage sections
-- **Evidence:** [Menu](screenshots/BUG-004-category-menu.png), [Shop by Budget](screenshots/TC-009-shop-by-budget-1.png), [Clear filters](screenshots/BUG-004-clear-filters.png)
+- **Evidence:** [Menu](screenshots/BUG-004-category-menu.png), [Shop by Budget](screenshots/TC-009-shop-by-budget-1.png), [Clear filters](screenshots/BUG-004-clear-filters.png), [Phone](screenshots/TC-113-mobile-jump.png)
 
 ## BUG-005: Footer links don't open any page
 
@@ -280,3 +283,23 @@
 - **Actual:** Only the 3 old banners show. The new one only shows in the admin's browser
 - **Evidence:** [Admin](screenshots/TC-111-banner-store.png), [Customer](screenshots/TC-112-banner-customer.png)
 
+## BUG-034: Media Library can't be opened on a phone
+
+- **Steps:** Open Admin Panel on iPhone SE size > look at the tabs
+- **Expected:** All 5 tabs can be reached
+- **Actual:** Media Library is cut off, and the tabs can't be scrolled
+- **Evidence:** [View](screenshots/TC-116-mobile-admin-1.png)
+
+## BUG-035: Unclear message when adding a product fails
+
+- **Steps:** Stop the backend > click Add on a product without refreshing
+- **Expected:** A message says the product was not added
+- **Actual:** "Request failed (502)" shows with a success tick
+- **Evidence:** [View](screenshots/TC-119-backend-stopped.png)
+
+## BUG-036: The user is signed out when the backend is down
+
+- **Steps:** Sign in > stop the backend > refresh the page > start the backend > click Try again
+- **Expected:** The user is still signed in
+- **Actual:** The user is signed out and has to sign in again
+- **Evidence:** [View](screenshots/TC-118-signed-out.png)
