@@ -65,8 +65,8 @@ export function CartDrawer({
   const [promoInput, setPromoInput] = useState(collectedCode ?? "");
   const [appliedPromoCode, setAppliedPromoCode] = useState<string | null>(null);
   const [promoError, setPromoError] = useState<string | null>(null);
-  const [contactPhone, setContactPhone] = useState("");
   const [deliveryNote, setDeliveryNote] = useState("");
+  const [forceEditDelivery, setForceEditDelivery] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("Cash on Delivery");
 
   useEffect(() => {
@@ -127,13 +127,15 @@ export function CartDrawer({
     }
 
     if (!deliveryLocation) {
-      setStockError("Please point your delivery location on the map before buying.");
+      setStockError("Please choose your delivery region, city, and area before buying.");
+      setForceEditDelivery(true);
       return;
     }
 
-    const cleanPhone = contactPhone.trim();
+    const cleanPhone = (deliveryLocation.phone ?? "").trim();
     if (cleanPhone && !/^[+]?[\d\s-]{7,15}$/.test(cleanPhone)) {
       setStockError("Please enter a valid contact phone number (7 to 15 digits).");
+      setForceEditDelivery(true);
       return;
     }
 
@@ -168,12 +170,15 @@ export function CartDrawer({
     setPlacingOrder(true);
 
     try {
-      const shippingAddress = `${deliveryLocation.label} (${deliveryLocation.distanceKm} km from hub)${
+      const recipientPrefix = deliveryLocation.fullName
+        ? `${deliveryLocation.fullName} (${deliveryLocation.deliveryLabel ?? "HOME"}) - `
+        : "";
+      const shippingAddress = `${recipientPrefix}${deliveryLocation.label} (${deliveryLocation.distanceKm} km from hub)${
         cleanPhone ? `, Tel: ${cleanPhone}` : ""
       }`;
       const noteParts = [
         `Payment: ${paymentMethod}`,
-        `Est. distance shipping: ${formatPrice(shippingCost)}`,
+        `Delivery fee: ${formatPrice(shippingCost)}`,
         discountAmount > 0 && appliedPromoCode
           ? `Promo ${appliedPromoCode}: -${formatPrice(discountAmount)}`
           : null,
@@ -231,7 +236,9 @@ export function CartDrawer({
       <aside
         id="cart-drawer"
         aria-label="Shopping cart"
-        className="flex h-full w-full max-w-md flex-col border-l border-[#e3e9f0] bg-[#ffffff] shadow-2xl"
+        className={`flex h-full w-full flex-col border-l border-[#E5E9F0] bg-[#F5F7FA] shadow-2xl ${
+          !placedOrder && items.length > 0 ? "max-w-4xl" : "max-w-md bg-white"
+        }`}
       >
         <div className="border-b border-[#e3e9f0] bg-white px-5 py-4">
           <div className="flex items-start justify-between gap-3">
@@ -303,18 +310,18 @@ export function CartDrawer({
           </div>
         </div>
 
-        {/* Distance Shipping Info */}
-        <div className="border-b border-[#e3e9f0] bg-white px-5 py-3">
-          <p className="text-xs font-medium text-[#33465f]">
+        {/* Delivery Status Strip */}
+        <div className="border-b border-[#E5E9F0] bg-white px-5 py-2.5">
+          <p className="text-xs font-medium text-[#475569]">
             {items.length === 0
-              ? "Add items and point your delivery location to calculate shipping."
+              ? "Add items and fill in your delivery details to calculate the delivery fee."
               : deliveryLocation
                 ? `Delivery to ${deliveryLocation.label} (${deliveryLocation.distanceKm} km from hub): ${formatPrice(shippingCost)}`
-                : "Point your delivery location on the map below to calculate distance shipping."}
+                : "Choose your region, city, and area below to calculate your delivery fee."}
           </p>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-5 py-4">
+        <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-5">
           {placedOrder ? (
             <div className="rounded-2xl border border-[#D8E5DA] bg-white p-5 text-center shadow-xs">
               <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-[#215C44] text-white">
@@ -439,196 +446,233 @@ export function CartDrawer({
           )}
 
           {!placedOrder && items.length > 0 && (
-            <div className="mt-4 space-y-3">
-              <DeliveryLocationPicker
-                value={deliveryLocation}
-                onChange={(loc) => {
-                  setDeliveryLocation(loc);
-                  if (stockError?.includes("location")) {
-                    setStockError(null);
-                  }
-                }}
-              />
+            <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[1.35fr_0.95fr] lg:items-start">
+              {/* Left Column: Delivery Information Form */}
+              <div className="space-y-3">
+                <DeliveryLocationPicker
+                  value={deliveryLocation}
+                  forceEditing={forceEditDelivery}
+                  onEditingChange={(isEd) => {
+                    if (!isEd) setForceEditDelivery(false);
+                  }}
+                  onChange={(loc) => {
+                    setDeliveryLocation(loc);
+                    if (stockError) {
+                      setStockError(null);
+                    }
+                  }}
+                />
 
-              {/* Promo Code Box */}
-              <div className="rounded-xl border border-[#d5dfea] bg-[#f9fbfd] p-3">
-                <form onSubmit={handleApplyPromo} className="flex items-center gap-2">
-                  <label htmlFor="cart-promo-input" className="sr-only">
-                    Promo code
+                <div className="rounded-xl border border-[#E5E9F0] bg-white p-3.5">
+                  <label htmlFor="checkout-note" className="mb-1 block text-[11px] font-medium text-[#334155]">
+                    Delivery Note (Optional)
                   </label>
                   <input
-                    id="cart-promo-input"
+                    id="checkout-note"
                     type="text"
-                    value={promoInput}
-                    onChange={(e) => setPromoInput(e.target.value)}
-                    placeholder="Promo code (e.g. URBAN10)"
-                    className="min-w-0 flex-1 rounded-lg border border-[#c9d8e8] bg-white px-2.5 py-1.5 text-xs font-semibold uppercase text-[#12233a] placeholder:normal-case placeholder:font-normal focus:border-[#0072bc] focus:outline-none"
+                    value={deliveryNote}
+                    onChange={(e) => setDeliveryNote(e.target.value)}
+                    placeholder="Gate instructions or preferred delivery time"
+                    className="w-full rounded border border-[#D5DCE6] bg-white px-3 py-2 text-xs text-[#202B3C] placeholder:text-[#94A3B8] focus:border-[#123C70] focus:outline-none"
                   />
-                  {appliedPromoCode ? (
+                </div>
+              </div>
+
+              {/* Right Column: Promotion, Invoice & Contact Info, Order Detail */}
+              <div className="space-y-3 rounded-xl border border-[#E5E9F0] bg-white p-4">
+                {/* Promotion */}
+                <div>
+                  <h3 className="mb-2 text-xs font-bold text-[#202B3C]">Promotion</h3>
+                  <form onSubmit={handleApplyPromo} className="flex items-center gap-2">
+                    <label htmlFor="cart-promo-input" className="sr-only">
+                      Promo code
+                    </label>
+                    <input
+                      id="cart-promo-input"
+                      type="text"
+                      value={promoInput}
+                      onChange={(e) => setPromoInput(e.target.value)}
+                      placeholder="Enter Store / Promo Code"
+                      className="min-w-0 flex-1 rounded border border-[#D5DCE6] bg-white px-3 py-2 text-xs font-semibold uppercase text-[#202B3C] placeholder:normal-case placeholder:font-normal placeholder:text-[#94A3B8] focus:border-[#123C70] focus:outline-none"
+                    />
+                    {appliedPromoCode ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAppliedPromoCode(null);
+                          setPromoInput("");
+                          setPromoError(null);
+                        }}
+                        className="rounded border border-[#D5DCE6] bg-white px-3 py-2 text-xs font-semibold text-[#687386] hover:text-[#B42318]"
+                      >
+                        Remove
+                      </button>
+                    ) : (
+                      <button
+                        type="submit"
+                        className="rounded bg-[#123C70] px-4 py-2 text-xs font-bold uppercase text-white transition hover:bg-[#0E315C]"
+                      >
+                        APPLY
+                      </button>
+                    )}
+                  </form>
+                  {promoError && (
+                    <p className="mt-1.5 text-[11px] font-medium text-[#B42318]">{promoError}</p>
+                  )}
+                  {discountAmount > 0 && promoCheck?.promo && (
+                    <p className="mt-1.5 text-[11px] font-semibold text-[#16865B]">
+                      Applied {promoCheck.promo.code}: -{formatPrice(discountAmount)}
+                    </p>
+                  )}
+                </div>
+
+                {/* Invoice and Contact Info */}
+                <div className="border-t border-[#E5E9F0] pt-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-xs font-bold text-[#202B3C]">Invoice and Contact Info</h3>
                     <button
                       type="button"
-                      onClick={() => {
-                        setAppliedPromoCode(null);
-                        setPromoInput("");
-                        setPromoError(null);
-                      }}
-                      className="rounded-lg border border-[#c9d8e8] bg-white px-3 py-1.5 text-xs font-semibold text-[#5b6b80] hover:text-[#b42318]"
+                      onClick={() => setForceEditDelivery(true)}
+                      className="text-xs font-semibold text-[#123C70] hover:underline"
                     >
-                      Remove
+                      Edit
                     </button>
-                  ) : (
-                    <button
-                      type="submit"
-                      className="rounded-lg bg-[#12233a] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#0072bc]"
-                    >
-                      Apply
-                    </button>
-                  )}
-                </form>
-                {promoError && (
-                  <p className="mt-1.5 text-[11px] font-medium text-[#b42318]">{promoError}</p>
-                )}
-                {discountAmount > 0 && promoCheck?.promo && (
-                  <p className="mt-1.5 text-[11px] font-semibold text-[#1a7f45]">
-                    Applied {promoCheck.promo.code}: -{formatPrice(discountAmount)} ({promoCheck.promo.description})
+                  </div>
+                  <p className="mt-1 text-[11px] text-[#687386]">
+                    {deliveryLocation
+                      ? `${deliveryLocation.fullName || currentUser?.name || "Recipient"}${
+                          deliveryLocation.phone ? ` · ${deliveryLocation.phone}` : ""
+                        }`
+                      : "Fill in your contact info in Delivery Information"}
                   </p>
-                )}
-              </div>
+                </div>
 
-              {/* Contact Phone, Delivery Note & Payment Method */}
-              <div className="space-y-2.5 rounded-xl border border-[#d5dfea] bg-[#f9fbfd] p-3">
-                <p className="text-xs font-bold text-[#12233a]">
-                  Delivery Contact &amp; Payment
+                {/* Order Detail */}
+                <div className="border-t border-[#E5E9F0] pt-3">
+                  <h3 className="mb-2.5 text-xs font-bold text-[#202B3C]">Order Detail</h3>
+                  <div className="space-y-1.5 text-xs">
+                    <p className="flex justify-between text-[#475569]" aria-live="polite">
+                      <span>
+                        Items Total ({items.reduce((sum, i) => sum + i.quantity, 0)}{" "}
+                        {items.reduce((sum, i) => sum + i.quantity, 0) === 1 ? "Item" : "Items"})
+                      </span>
+                      <span data-testid="cart-total" className="font-semibold text-[#202B3C]">
+                        {formatPrice(total)}
+                      </span>
+                    </p>
+                    <p className="flex justify-between text-[#475569]">
+                      <span>Delivery Fee</span>
+                      <span className="font-semibold text-[#202B3C]">
+                        {deliveryLocation ? formatPrice(shippingCost) : "Select area"}
+                      </span>
+                    </p>
+                    {discountAmount > 0 && (
+                      <p className="flex justify-between font-semibold text-[#16865B]">
+                        <span>Promo Discount ({appliedPromoCode})</span>
+                        <span>-{formatPrice(discountAmount)}</span>
+                      </p>
+                    )}
+                    <div className="border-t border-[#E5E9F0] pt-2">
+                      <div className="flex items-baseline justify-between">
+                        <span className="text-xs font-bold text-[#202B3C]">Total:</span>
+                        <div className="text-right">
+                          <span className="text-base font-extrabold text-[#123C70]">
+                            {formatPrice(payableTotal)}
+                          </span>
+                          <p className="text-[10px] text-[#687386]">All taxes included</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Payment Method */}
+                <div className="border-t border-[#E5E9F0] pt-3">
+                  <p className="mb-1.5 text-[11px] font-semibold text-[#202B3C]">Payment Method</p>
+                  <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Payment method">
+                    {PAYMENT_METHODS.map((method) => {
+                      const active = paymentMethod === method;
+                      return (
+                        <button
+                          key={method}
+                          type="button"
+                          role="radio"
+                          aria-checked={active}
+                          onClick={() => setPaymentMethod(method)}
+                          className={`rounded-md border px-2.5 py-1 text-[11px] font-semibold transition ${
+                            active
+                              ? "border-[#123C70] bg-[#123C70] text-white"
+                              : "border-[#D5DCE6] bg-white text-[#475569] hover:border-[#123C70]"
+                          }`}
+                        >
+                          {method}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {paymentMethod !== "Cash on Delivery" && (
+                    <p className="mt-2 rounded border border-[#D6E6F7] bg-[#EEF5FC] px-2.5 py-1.5 text-[11px] font-medium text-[#123C70]">
+                      Pay with {paymentMethod} (Merchant ID: URBANMARKET-NP) upon order approval.
+                    </p>
+                  )}
+                </div>
+
+                {/* Validation & Submit */}
+                <div className="space-y-2 pt-1">
+                  {stockError && (
+                    <p
+                      role="alert"
+                      className="rounded-lg border border-[#F5C2C0] bg-[#FFF1F0] px-3 py-2 text-xs font-medium text-[#B42318]"
+                    >
+                      {stockError}
+                    </p>
+                  )}
+                  {!currentUser && (
+                    <p className="flex items-center gap-2 rounded-lg border border-[#F7E5B7] bg-[#FEFBF2] px-3 py-2 text-xs font-medium text-[#9A6700]">
+                      <CartIcon className="h-4 w-4 shrink-0" />
+                      <span>Sign in or create an account to complete this order.</span>
+                    </p>
+                  )}
+
+                  <button
+                    type="button"
+                    disabled={placingOrder}
+                    onClick={() => void handleBuyClick()}
+                    className="inline-flex w-full items-center justify-center gap-2 rounded bg-[#F5B82E] px-5 py-2.5 text-sm font-bold text-[#202B3C] transition hover:bg-[#e5a920] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#123C70] disabled:opacity-60"
+                  >
+                    <span>
+                      {currentUser
+                        ? `Proceed to Pay (${formatPrice(payableTotal)})`
+                        : `Sign in to buy (${formatPrice(payableTotal)})`}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => clear()}
+                    className="w-full rounded border border-[#E5E9F0] bg-white px-4 py-1.5 text-xs font-semibold text-[#687386] transition hover:border-[#123C70] hover:text-[#202B3C]"
+                  >
+                    Clear cart
+                  </button>
+                </div>
+
+                <p className="flex items-center justify-center gap-1.5 pt-1 text-[11px] text-[#687386]">
+                  <ShieldIcon className="h-3.5 w-3.5 text-[#16865B]" />
+                  <span>UrbanMarket warranty &amp; verified delivery</span>
                 </p>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  <div>
-                    <label htmlFor="checkout-phone" className="sr-only">
-                      Contact phone number
-                    </label>
-                    <input
-                      id="checkout-phone"
-                      type="tel"
-                      value={contactPhone}
-                      onChange={(e) => setContactPhone(e.target.value)}
-                      placeholder="Phone (e.g. 9841000000)"
-                      className="w-full rounded-lg border border-[#c9d8e8] bg-white px-2.5 py-1.5 text-xs text-[#12233a] focus:border-[#0072bc] focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="checkout-note" className="sr-only">
-                      Landmark or delivery note
-                    </label>
-                    <input
-                      id="checkout-note"
-                      type="text"
-                      value={deliveryNote}
-                      onChange={(e) => setDeliveryNote(e.target.value)}
-                      placeholder="Landmark / gate note"
-                      className="w-full rounded-lg border border-[#c9d8e8] bg-white px-2.5 py-1.5 text-xs text-[#12233a] focus:border-[#0072bc] focus:outline-none"
-                    />
-                  </div>
-                </div>
-                <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Payment method">
-                  {PAYMENT_METHODS.map((method) => {
-                    const active = paymentMethod === method;
-                    return (
-                      <button
-                        key={method}
-                        type="button"
-                        role="radio"
-                        aria-checked={active}
-                        onClick={() => setPaymentMethod(method)}
-                        className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
-                          active
-                            ? "border-[#0072bc] bg-[#0072bc] text-white"
-                            : "border-[#c9d8e8] bg-white text-[#33465f] hover:border-[#0072bc]"
-                        }`}
-                      >
-                        {method}
-                      </button>
-                    );
-                  })}
-                </div>
-                {paymentMethod !== "Cash on Delivery" && (
-                  <p className="rounded-lg border border-[#cfe0f2] bg-[#eef6fc] px-2.5 py-1.5 text-[11px] font-medium text-[#0b4f99]">
-                    Pay with {paymentMethod} (Merchant ID: URBANMARKET-NP) upon order approval.
-                  </p>
-                )}
               </div>
             </div>
           )}
         </div>
 
-        <div className="border-t border-[#e3e9f0] bg-white px-5 py-4">
-          <div className="space-y-1.5 text-sm">
-            {discountAmount > 0 && (
-              <p className="flex justify-between font-semibold text-[#1a7f45]">
-                <span>Promo ({appliedPromoCode})</span>
-                <span>-{formatPrice(discountAmount)}</span>
-              </p>
-            )}
-            <p className="flex justify-between text-[#5b6b80]">
-              <span>Distance Shipping</span>
-              <span>
-                {items.length === 0
-                  ? "-"
-                  : deliveryLocation
-                    ? `${formatPrice(shippingCost)} (${deliveryLocation.distanceKm} km)`
-                    : "Select location"}
-              </span>
-            </p>
-            <p className="flex justify-between text-base font-bold text-[#12233a]" aria-live="polite">
-              <span>Subtotal</span>
-              <span data-testid="cart-total">{formatPrice(total)}</span>
+        {(placedOrder || items.length === 0) && (
+          <div className="border-t border-[#E5E9F0] bg-white px-5 py-3">
+            <p className="flex items-center justify-center gap-1.5 text-[11px] text-[#687386]">
+              <ShieldIcon className="h-3.5 w-3.5 text-[#16865B]" />
+              <span>UrbanMarket warranty &amp; verified delivery</span>
             </p>
           </div>
-
-          {items.length > 0 && (
-            <div className="mt-4 space-y-2">
-              {stockError && (
-                <p
-                  role="alert"
-                  className="rounded-xl border border-[#f5c2c0] bg-[#fff1f0] px-3 py-2 text-xs font-medium text-[#b42318]"
-                >
-                  {stockError}
-                </p>
-              )}
-              {!currentUser && (
-                <p className="flex items-center gap-2 rounded-xl border border-[#E9D7CE] bg-[#FDF6F2] px-3 py-2 text-xs font-medium text-[#8C3D21]">
-                  <CartIcon className="h-4 w-4 shrink-0" />
-                  <span>Sign in or create an account to buy these items.</span>
-                </p>
-              )}
-
-              <button
-                type="button"
-                disabled={placingOrder}
-                onClick={() => void handleBuyClick()}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#123C70] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#0E315C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#123C70] disabled:opacity-60"
-              >
-                <CartIcon className="h-4 w-4 shrink-0" />
-                <span>
-                  {currentUser
-                    ? `Buy now · ${formatPrice(payableTotal)}`
-                    : `Sign in to buy · ${formatPrice(payableTotal)}`}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => clear()}
-                className="w-full rounded-lg border border-[#E5E9F0] px-4 py-2 text-xs font-semibold text-[#687386] transition hover:border-[#123C70] hover:text-[#202B3C] focus-visible:outline-2 focus-visible:outline-[#123C70]"
-              >
-                Clear cart
-              </button>
-            </div>
-          )}
-
-              <p className="mt-3 flex items-center justify-center gap-1.5 text-[11px] text-[#687386]">
-            <ShieldIcon className="h-3.5 w-3.5 text-[#16865B]" />
-            <span>UrbanMarket warranty &amp; distance tracking included</span>
-          </p>
-        </div>
+        )}
       </aside>
 
       <OrderReceiptModal

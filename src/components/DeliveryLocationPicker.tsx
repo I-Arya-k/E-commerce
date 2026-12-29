@@ -1,32 +1,31 @@
-import { useEffect, useRef, useState } from "react";
-import L from "leaflet";
-import "leaflet/dist/leaflet.css";
+import { useEffect, useMemo, useState } from "react";
 import { formatPrice } from "../format";
 import { useAuthStore } from "../store/authStore";
-import type { DeliveryLocation, SavedAddress } from "../types";
+import type {
+  DeliveryAddressLabel,
+  DeliveryLocation,
+  SavedAddress,
+} from "../types";
 import {
-  HUB_LOCATION,
-  INSIDE_RINGROAD_MAX_KM,
-  INSIDE_VALLEY_MAX_KM,
-  MAP_PRESET_LOCATIONS,
+  NEPAL_REGIONS,
   buildDeliveryLocation,
   calculateShippingFee,
+  findRegionCityAreaByLabel,
   getDeliveryZone,
-  searchLocalNepalLocations,
 } from "../utils/shippingDistance";
 import { MapPinIcon } from "./Icons";
 
-const SAVED_PINS_PREFIX = "urbanmarket_saved_pins_v1:";
+const SAVED_ADDRESSES_PREFIX = "urbanmarket_saved_addresses_v2:";
 
-function savedPinsKey(email: string | null): string {
+function savedAddressKey(email: string | null): string {
   return email
-    ? `${SAVED_PINS_PREFIX}${email.toLowerCase()}`
-    : `${SAVED_PINS_PREFIX}guest`;
+    ? `${SAVED_ADDRESSES_PREFIX}${email.toLowerCase()}`
+    : `${SAVED_ADDRESSES_PREFIX}guest`;
 }
 
-function readSavedPins(email: string | null): SavedAddress[] {
+function readSavedAddresses(email: string | null): SavedAddress[] {
   try {
-    const raw = window.localStorage.getItem(savedPinsKey(email));
+    const raw = window.localStorage.getItem(savedAddressKey(email));
     if (!raw) return [];
     const parsed = JSON.parse(raw) as unknown;
     return Array.isArray(parsed) ? (parsed as SavedAddress[]) : [];
@@ -35,572 +34,611 @@ function readSavedPins(email: string | null): SavedAddress[] {
   }
 }
 
-function writeSavedPins(email: string | null, pins: SavedAddress[]): void {
+function writeSavedAddresses(
+  email: string | null,
+  addresses: SavedAddress[],
+): void {
   try {
-    window.localStorage.setItem(savedPinsKey(email), JSON.stringify(pins));
+    window.localStorage.setItem(savedAddressKey(email), JSON.stringify(addresses));
   } catch {
     // Ignore storage quota errors.
   }
 }
 
-function createPinIcon(color: string, label?: string): L.DivIcon {
-  const pill = label
-    ? `<span style="margin-left:4px;background:#fff;color:${color};font-size:10px;font-weight:700;padding:1px 5px;border-radius:999px;border:1px solid ${color};box-shadow:0 1px 3px rgba(0,0,0,0.18);white-space:nowrap;">${label}</span>`
-    : "";
-  return L.divIcon({
-    className: "",
-    iconSize: [24, 24],
-    iconAnchor: [10, 10],
-    html: `<div style="display:flex;align-items:center;"><span style="display:inline-block;width:16px;height:16px;border-radius:999px;background:${color};border:2.5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.35);"></span>${pill}</div>`,
-  });
-}
-
 interface DeliveryLocationPickerProps {
   value: DeliveryLocation | null;
   onChange: (location: DeliveryLocation) => void;
+  forceEditing?: boolean;
+  onEditingChange?: (editing: boolean) => void;
 }
+
+const inputClass =
+  "w-full rounded border border-[#D5DCE6] bg-white px-3 py-2 text-xs text-[#202B3C] placeholder:text-[#94A3B8] focus:border-[#123C70] focus:outline-none";
+
+const selectClass =
+  "w-full rounded border border-[#D5DCE6] bg-white px-3 py-2 text-xs text-[#202B3C] focus:border-[#123C70] focus:outline-none disabled:bg-[#F5F7FA] disabled:text-[#94A3B8]";
+
+const labelClass = "mb-1 block text-[11px] font-medium text-[#334155]";
 
 export function DeliveryLocationPicker({
   value,
   onChange,
+  forceEditing,
+  onEditingChange,
 }: DeliveryLocationPickerProps) {
   const currentUser = useAuthStore((s) => s.currentUser);
   const userEmail = currentUser?.email ?? null;
 
-  const [mapMode, setMapMode] = useState<"valley" | "nepal">("valley");
-  const [expanded, setExpanded] = useState(false);
-  const [geoStatus, setGeoStatus] = useState<string | null>(null);
-  const [areaSearch, setAreaSearch] = useState("");
-  const [searchingOsm, setSearchingOsm] = useState(false);
-  const [savedPins, setSavedPins] = useState<SavedAddress[]>(() =>
-    readSavedPins(userEmail),
+  const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>(() =>
+    readSavedAddresses(userEmail),
   );
-  const [pinTag, setPinTag] = useState("Home");
+  const [editing, setEditing] = useState<boolean>(() => !value?.addressLine);
 
-  const mapContainerRef = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<L.Map | null>(null);
-  const pinMarkerRef = useRef<L.Marker | null>(null);
-  const routeLineRef = useRef<L.Polyline | null>(null);
-  const onChangeRef = useRef(onChange);
-  const reverseReqIdRef = useRef(0);
-
-  onChangeRef.current = onChange;
+  const [fullName, setFullName] = useState(
+    () => value?.fullName ?? currentUser?.name ?? "",
+  );
+  const [phone, setPhone] = useState(() => value?.phone ?? "");
+  const [regionName, setRegionName] = useState(() => value?.region ?? "");
+  const [cityName, setCityName] = useState(() => value?.city ?? "");
+  const [areaName, setAreaName] = useState(() => value?.area ?? "");
+  const [building, setBuilding] = useState(() => value?.building ?? "");
+  const [landmark, setLandmark] = useState(() => value?.landmark ?? "");
+  const [addressLine, setAddressLine] = useState(() => value?.addressLine ?? "");
+  const [deliveryLabel, setDeliveryLabel] = useState<DeliveryAddressLabel>(
+    () => value?.deliveryLabel ?? "HOME",
+  );
+  const [formError, setFormError] = useState<string | null>(null);
 
   useEffect(() => {
-    setSavedPins(readSavedPins(userEmail));
+    setSavedAddresses(readSavedAddresses(userEmail));
   }, [userEmail]);
 
-  const applyCoordinateSelection = (
-    lat: number,
-    lng: number,
-    explicitLabel?: string,
-  ) => {
-    setGeoStatus(null);
-    const immediate = buildDeliveryLocation(lat, lng, explicitLabel);
-    onChangeRef.current(immediate);
-
-    if (explicitLabel) return;
-
-    const reqId = ++reverseReqIdRef.current;
-    void fetch(
-      `https://nominatim.openstreetmap.org/reverse?format=json&zoom=16&lat=${encodeURIComponent(
-        lat,
-      )}&lon=${encodeURIComponent(lng)}`,
-    )
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { name?: string; display_name?: string; address?: Record<string, string> } | null) => {
-        if (!data || reqId !== reverseReqIdRef.current) return;
-        const addr = data.address ?? {};
-        const place =
-          data.name ||
-          addr.suburb ||
-          addr.neighbourhood ||
-          addr.road ||
-          addr.city ||
-          addr.town ||
-          addr.municipality ||
-          data.display_name?.split(",")[0];
-        if (place && place.trim()) {
-          onChangeRef.current(buildDeliveryLocation(lat, lng, place.trim()));
-        }
-      })
-      .catch(() => {
-        // Offline or rate-limited; keep coordinate/nearest label already emitted.
-      });
-  };
-
-  // Mount interactive Leaflet + OpenStreetMap map
   useEffect(() => {
-    const container = mapContainerRef.current;
-    if (!container || mapRef.current) return;
-    if (/jsdom/i.test(navigator.userAgent)) return;
-
-    try {
-      const map = L.map(container, {
-        center: [HUB_LOCATION.lat, HUB_LOCATION.lng],
-        zoom: 12,
-        zoomControl: true,
-        scrollWheelZoom: true,
-      });
-
-      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        attribution: "&copy; OpenStreetMap",
-        maxZoom: 19,
-      }).addTo(map);
-
-      L.circle([HUB_LOCATION.lat, HUB_LOCATION.lng], {
-        radius: INSIDE_RINGROAD_MAX_KM * 1000,
-        color: "#0072bc",
-        weight: 1.5,
-        dashArray: "4 4",
-        fillColor: "#0072bc",
-        fillOpacity: 0.04,
-        interactive: false,
-      }).addTo(map);
-
-      L.circle([HUB_LOCATION.lat, HUB_LOCATION.lng], {
-        radius: INSIDE_VALLEY_MAX_KM * 1000,
-        color: "#d97706",
-        weight: 1.5,
-        dashArray: "6 6",
-        fillColor: "#f59e0b",
-        fillOpacity: 0.02,
-        interactive: false,
-      }).addTo(map);
-
-      L.marker([HUB_LOCATION.lat, HUB_LOCATION.lng], {
-        icon: createPinIcon("#0072bc", "Hub"),
-        keyboard: false,
-      })
-        .bindPopup("UrbanMarket Kathmandu Hub")
-        .addTo(map);
-
-      map.on("click", (ev: L.LeafletMouseEvent) => {
-        applyCoordinateSelection(ev.latlng.lat, ev.latlng.lng);
-      });
-
-      mapRef.current = map;
-
-      return () => {
-        map.remove();
-        mapRef.current = null;
-        pinMarkerRef.current = null;
-        routeLineRef.current = null;
-      };
-    } catch {
-      // Fallback safely if map rendering fails in restricted environments
+    if (forceEditing) {
+      setEditing(true);
     }
-  }, []);
+  }, [forceEditing]);
 
-  // Re-center / zoom when switching Valley vs All Nepal
+  // Autofill user's name once signed in if still empty
   useEffect(() => {
-    const map = mapRef.current;
-    if (!map) return;
-    if (mapMode === "valley") {
-      map.setView([HUB_LOCATION.lat, HUB_LOCATION.lng], 12, { animate: true });
-    } else {
-      map.setView([28.1, 84.3], 7, { animate: true });
+    if (!fullName && currentUser?.name) {
+      setFullName(currentUser.name);
     }
-  }, [mapMode]);
+  }, [currentUser?.name, fullName]);
 
-  // Recalculate Leaflet container dimensions when expanded/collapsed
+  // Sync preset selection from QuickViewModal if set externally
   useEffect(() => {
-    const map = mapRef.current;
-    if (!map) return;
-    const timer = window.setTimeout(() => map.invalidateSize(), 120);
-    return () => window.clearTimeout(timer);
-  }, [expanded]);
-
-  // Sync customer pin marker + route line on map whenever `value` changes
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!map) return;
-
-    if (!value) {
-      if (pinMarkerRef.current) {
-        pinMarkerRef.current.remove();
-        pinMarkerRef.current = null;
-      }
-      if (routeLineRef.current) {
-        routeLineRef.current.remove();
-        routeLineRef.current = null;
-      }
+    if (!value) return;
+    if (value.region && value.city && value.area) {
+      setRegionName(value.region);
+      setCityName(value.city);
+      setAreaName(value.area);
+      if (value.fullName) setFullName(value.fullName);
+      if (value.phone) setPhone(value.phone);
+      if (value.building) setBuilding(value.building);
+      if (value.landmark) setLandmark(value.landmark);
+      if (value.addressLine) setAddressLine(value.addressLine);
+      if (value.deliveryLabel) setDeliveryLabel(value.deliveryLabel);
       return;
     }
 
-    const pos: L.LatLngExpression = [value.lat, value.lng];
-
-    if (pinMarkerRef.current) {
-      pinMarkerRef.current.setLatLng(pos);
-    } else {
-      const marker = L.marker(pos, {
-        icon: createPinIcon("#e11d48", "Drop"),
-        draggable: true,
-      }).addTo(map);
-      marker.on("dragend", () => {
-        const nextPos = marker.getLatLng();
-        applyCoordinateSelection(nextPos.lat, nextPos.lng);
-      });
-      pinMarkerRef.current = marker;
+    const matched = findRegionCityAreaByLabel(value.label);
+    if (matched) {
+      setRegionName(matched.region);
+      setCityName(matched.city);
+      setAreaName(matched.area.name);
     }
-
-    const routeCoords: L.LatLngExpression[] = [
-      [HUB_LOCATION.lat, HUB_LOCATION.lng],
-      pos,
-    ];
-    if (routeLineRef.current) {
-      routeLineRef.current.setLatLngs(routeCoords);
-    } else {
-      routeLineRef.current = L.polyline(routeCoords, {
-        color: "#0072bc",
-        weight: 2.5,
-        dashArray: "6 6",
-        opacity: 0.85,
-      }).addTo(map);
-    }
-
-    map.panTo(pos, { animate: true });
   }, [value]);
 
-  const presetsForMode = MAP_PRESET_LOCATIONS.filter(
-    (p) => p.region === mapMode,
+  const selectedRegion = useMemo(
+    () => NEPAL_REGIONS.find((r) => r.name === regionName),
+    [regionName],
   );
-  const searchMatches = searchLocalNepalLocations(areaSearch);
-  const fee = value ? calculateShippingFee(value.distanceKm) : null;
-  const zone = value ? getDeliveryZone(value.distanceKm) : null;
+  const cities = selectedRegion?.cities ?? [];
 
-  const handleUseGps = () => {
-    if (!navigator.geolocation) {
-      setGeoStatus("GPS is unavailable in this browser. Tap the map instead.");
-      return;
-    }
-    setGeoStatus("Detecting location...");
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setGeoStatus(null);
-        const loc = buildDeliveryLocation(
-          pos.coords.latitude,
-          pos.coords.longitude,
-          "Current GPS Location",
-        );
-        onChange(loc);
-        mapRef.current?.setView([loc.lat, loc.lng], 15, { animate: true });
-      },
-      () => {
-        setGeoStatus("Could not access GPS. Tap the map or pick an area.");
-      },
-      { timeout: 6000 },
+  const selectedCity = useMemo(
+    () => cities.find((c) => c.name === cityName),
+    [cities, cityName],
+  );
+  const areas = selectedCity?.areas ?? [];
+
+  const setEditingState = (next: boolean) => {
+    setEditing(next);
+    onEditingChange?.(next);
+  };
+
+  const emitLocationForArea = (
+    nextRegion: string,
+    nextCity: string,
+    nextAreaName: string,
+    overrides?: {
+      fullName?: string;
+      phone?: string;
+      building?: string;
+      landmark?: string;
+      addressLine?: string;
+      deliveryLabel?: DeliveryAddressLabel;
+    },
+  ) => {
+    const reg = NEPAL_REGIONS.find((r) => r.name === nextRegion);
+    const cityObj = reg?.cities.find((c) => c.name === nextCity);
+    const areaObj = cityObj?.areas.find((a) => a.name === nextAreaName);
+    if (!areaObj) return;
+
+    const addrLine = (overrides?.addressLine ?? addressLine).trim();
+    const bldg = (overrides?.building ?? building).trim();
+    const lmk = (overrides?.landmark ?? landmark).trim();
+    const composedParts = [
+      addrLine || bldg || null,
+      lmk || null,
+      areaObj.name,
+      nextCity !== areaObj.name ? nextCity : null,
+    ].filter(Boolean);
+
+    onChange(
+      buildDeliveryLocation(areaObj.lat, areaObj.lng, composedParts.join(", "), {
+        fullName: (overrides?.fullName ?? fullName).trim() || undefined,
+        phone: (overrides?.phone ?? phone).trim() || undefined,
+        region: nextRegion,
+        city: nextCity,
+        area: areaObj.name,
+        building: bldg || undefined,
+        landmark: lmk || undefined,
+        addressLine: addrLine || undefined,
+        deliveryLabel: overrides?.deliveryLabel ?? deliveryLabel,
+      }),
     );
   };
 
-  const handleOsmLookup = async () => {
-    const q = areaSearch.trim();
-    if (!q) return;
+  const handleRegionChange = (nextRegion: string) => {
+    setRegionName(nextRegion);
+    setCityName("");
+    setAreaName("");
+    setFormError(null);
+  };
 
-    const localFirst = searchLocalNepalLocations(q);
-    if (localFirst.length > 0 && localFirst[0].label.toLowerCase() === q.toLowerCase()) {
-      const match = localFirst[0];
-      setMapMode(match.region);
-      onChange(buildDeliveryLocation(match.lat, match.lng, match.label));
-      mapRef.current?.setView([match.lat, match.lng], 14, { animate: true });
-      setAreaSearch("");
-      setGeoStatus(null);
+  const handleCityChange = (nextCity: string) => {
+    setCityName(nextCity);
+    setAreaName("");
+    setFormError(null);
+  };
+
+  const handleAreaChange = (nextArea: string) => {
+    setAreaName(nextArea);
+    setFormError(null);
+    emitLocationForArea(regionName, cityName, nextArea);
+  };
+
+  const handleApplySaved = (saved: SavedAddress) => {
+    setFullName(saved.fullName);
+    setPhone(saved.phone);
+    setRegionName(saved.region);
+    setCityName(saved.city);
+    setAreaName(saved.area);
+    setBuilding(saved.building);
+    setLandmark(saved.landmark);
+    setAddressLine(saved.addressLine);
+    setDeliveryLabel(saved.tag);
+    setFormError(null);
+    onChange(saved.location);
+    setEditingState(false);
+  };
+
+  const handleSaveAddress = () => {
+    const cleanName = fullName.trim();
+    const cleanPhone = phone.trim();
+    const cleanAddress = addressLine.trim() || building.trim();
+
+    if (!cleanName) {
+      setFormError("Please enter your full name.");
+      return;
+    }
+    if (!cleanPhone || !/^[+]?[\d\s-]{7,15}$/.test(cleanPhone)) {
+      setFormError("Please enter a valid 7 to 15 digit phone number.");
+      return;
+    }
+    if (!regionName || !cityName || !areaName) {
+      setFormError("Please choose your region, city, and area.");
+      return;
+    }
+    if (!cleanAddress) {
+      setFormError("Please enter your street or house address.");
       return;
     }
 
-    setSearchingOsm(true);
-    setGeoStatus("Searching OpenStreetMap Nepal...");
-    try {
-      const res = await fetch(
-        `https://nominatim.openstreetmap.org/search?countrycodes=np&format=json&limit=1&q=${encodeURIComponent(
-          q,
-        )}`,
-      );
-      if (!res.ok) throw new Error("Lookup unavailable");
-      const list = (await res.json()) as Array<{
-        lat: string;
-        lon: string;
-        display_name: string;
-      }>;
-      if (list.length === 0) {
-        if (localFirst.length > 0) {
-          const match = localFirst[0];
-          setMapMode(match.region);
-          onChange(buildDeliveryLocation(match.lat, match.lng, match.label));
-          mapRef.current?.setView([match.lat, match.lng], 14, { animate: true });
-          setAreaSearch("");
-          setGeoStatus(null);
-        } else {
-          setGeoStatus(`No match for "${q}" in Nepal. Click directly on the map.`);
-        }
-      } else {
-        const hit = list[0];
-        const lat = Number(hit.lat);
-        const lng = Number(hit.lon);
-        const shortName = hit.display_name.split(",")[0]?.trim() || q;
-        const inValley =
-          lat >= 27.62 && lat <= 27.8 && lng >= 85.22 && lng <= 85.48;
-        setMapMode(inValley ? "valley" : "nepal");
-        onChange(buildDeliveryLocation(lat, lng, shortName));
-        mapRef.current?.setView([lat, lng], 15, { animate: true });
-        setAreaSearch("");
-        setGeoStatus(null);
-      }
-    } catch {
-      if (localFirst.length > 0) {
-        const match = localFirst[0];
-        setMapMode(match.region);
-        onChange(buildDeliveryLocation(match.lat, match.lng, match.label));
-        setAreaSearch("");
-        setGeoStatus(null);
-      } else {
-        setGeoStatus("Street lookup unavailable offline. Click the map or pick an area.");
-      }
-    } finally {
-      setSearchingOsm(false);
+    const reg = NEPAL_REGIONS.find((r) => r.name === regionName);
+    const cityObj = reg?.cities.find((c) => c.name === cityName);
+    const areaObj = cityObj?.areas.find((a) => a.name === areaName);
+    if (!areaObj) {
+      setFormError("Selected area is invalid. Please re-select your area.");
+      return;
     }
+
+    const displayLabel = [
+      cleanAddress,
+      landmark.trim() || null,
+      areaObj.name,
+      cityName !== areaObj.name ? cityName : null,
+      regionName,
+    ]
+      .filter(Boolean)
+      .join(", ");
+
+    const loc = buildDeliveryLocation(areaObj.lat, areaObj.lng, displayLabel, {
+      fullName: cleanName,
+      phone: cleanPhone,
+      region: regionName,
+      city: cityName,
+      area: areaObj.name,
+      building: building.trim() || undefined,
+      landmark: landmark.trim() || undefined,
+      addressLine: cleanAddress,
+      deliveryLabel,
+    });
+
+    const entry: SavedAddress = {
+      id: `addr-${deliveryLabel.toLowerCase()}`,
+      tag: deliveryLabel,
+      fullName: cleanName,
+      phone: cleanPhone,
+      region: regionName,
+      city: cityName,
+      area: areaObj.name,
+      building: building.trim(),
+      landmark: landmark.trim(),
+      addressLine: cleanAddress,
+      location: loc,
+    };
+
+    const nextSaved = [
+      entry,
+      ...savedAddresses.filter((s) => s.id !== entry.id),
+    ].slice(0, 4);
+    setSavedAddresses(nextSaved);
+    writeSavedAddresses(userEmail, nextSaved);
+    setFormError(null);
+    onChange(loc);
+    setEditingState(false);
   };
 
-  const handleSaveCurrentPin = () => {
-    if (!value) return;
-    const tag = pinTag.trim() || "Saved Pin";
-    const next: SavedAddress[] = [
-      { id: `${tag.toLowerCase()}-${Date.now()}`, tag, location: value },
-      ...savedPins.filter((p) => p.tag.toLowerCase() !== tag.toLowerCase()),
-    ].slice(0, 4);
-    writeSavedPins(userEmail, next);
-    setSavedPins(next);
-    setGeoStatus(`Saved "${tag}" pin for future orders.`);
-  };
+  const fee = value ? calculateShippingFee(value.distanceKm) : null;
+  const zone = value ? getDeliveryZone(value.distanceKm) : null;
 
   return (
-    <div className="rounded-xl border border-[#d5dfea] bg-[#f9fbfd] p-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <p className="inline-flex items-center gap-1 text-xs font-bold text-[#12233a]">
-            <MapPinIcon className="h-3.5 w-3.5 text-[#0072bc]" />
-            <span>Point Delivery Location</span>
-          </p>
-          <p className="text-[11px] text-[#5b6b80]">
-            Tap or drag the pin on the street map, or search any road/area.
-          </p>
+    <div className="rounded-xl border border-[#E5E9F0] bg-white p-4">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[#F1F5F9] pb-2.5">
+        <div className="flex items-center gap-2">
+          <MapPinIcon className="h-4 w-4 text-[#123C70]" />
+          <h3 className="text-sm font-bold text-[#202B3C]">Delivery Information</h3>
         </div>
-
-        <div className="flex items-center gap-1.5">
-          <div className="inline-flex rounded-full border border-[#c9d8e8] bg-white p-0.5 text-[11px] font-semibold">
-            <button
-              type="button"
-              onClick={() => setMapMode("valley")}
-              className={`rounded-full px-2.5 py-0.5 transition ${
-                mapMode === "valley"
-                  ? "bg-[#0072bc] text-white"
-                  : "text-[#5b6b80] hover:text-[#12233a]"
-              }`}
-            >
-              Valley
-            </button>
-            <button
-              type="button"
-              onClick={() => setMapMode("nepal")}
-              className={`rounded-full px-2.5 py-0.5 transition ${
-                mapMode === "nepal"
-                  ? "bg-[#0072bc] text-white"
-                  : "text-[#5b6b80] hover:text-[#12233a]"
-              }`}
-            >
-              All Nepal
-            </button>
-          </div>
+        {!editing && value && (
           <button
             type="button"
-            onClick={() => setExpanded((prev) => !prev)}
-            className="rounded-full border border-[#c9d8e8] bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#33465f] hover:border-[#0072bc]"
+            onClick={() => setEditingState(true)}
+            className="text-xs font-semibold text-[#123C70] hover:underline"
           >
-            {expanded ? "Compact" : "Expand"}
+            Edit
           </button>
-        </div>
+        )}
       </div>
 
-      {/* Area / Street Search */}
-      <div className="mt-2.5 flex gap-1.5">
-        <label htmlFor="delivery-area-search" className="sr-only">
-          Search street or area in Nepal
-        </label>
-        <input
-          id="delivery-area-search"
-          type="text"
-          value={areaSearch}
-          onChange={(e) => setAreaSearch(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              void handleOsmLookup();
-            }
-          }}
-          placeholder="Search street or city (e.g. Lazimpat, Patan, Lakeside)..."
-          className="min-w-0 flex-1 rounded-lg border border-[#c9d8e8] bg-white px-2.5 py-1.5 text-xs text-[#12233a] focus:border-[#0072bc] focus:outline-none"
-        />
-        <button
-          type="button"
-          disabled={searchingOsm || !areaSearch.trim()}
-          onClick={() => void handleOsmLookup()}
-          className="rounded-lg bg-[#12233a] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#0072bc] disabled:opacity-50"
-        >
-          {searchingOsm ? "..." : "Find"}
-        </button>
-      </div>
-
-      {searchMatches.length > 0 && (
-        <div className="mt-1.5 flex flex-wrap gap-1">
-          {searchMatches.slice(0, 5).map((match) => (
-            <button
-              key={match.id}
-              type="button"
-              onClick={() => {
-                setMapMode(match.region);
-                onChange(
-                  buildDeliveryLocation(match.lat, match.lng, match.label),
-                );
-                mapRef.current?.setView([match.lat, match.lng], 14, { animate: true });
-                setAreaSearch("");
-                setGeoStatus(null);
-              }}
-              className="rounded-full border border-[#0072bc]/40 bg-[#eef6fc] px-2.5 py-0.5 text-[11px] font-semibold text-[#0072bc] hover:bg-[#0072bc] hover:text-white"
-            >
-              {match.label}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {/* Real Interactive OpenStreetMap Canvas */}
-      <div className="relative z-0 mt-2.5 overflow-hidden rounded-lg border border-[#c9d8e8] bg-[#e9f2fb]">
-        <div
-          ref={mapContainerRef}
-          data-testid="delivery-map"
-          aria-label="Interactive OpenStreetMap delivery location map. Click anywhere to set your delivery pin."
-          className={`w-full transition-all ${expanded ? "h-80" : "h-52"}`}
-        />
-      </div>
-
-      {/* Saved Pins + Quick Presets & GPS */}
-      {savedPins.length > 0 && (
-        <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          <span className="text-[10px] font-bold uppercase tracking-wide text-[#5b6b80]">
+      {/* Saved Address Pills (HOME / OFFICE) */}
+      {savedAddresses.length > 0 && (
+        <div className="mb-3 flex flex-wrap items-center gap-1.5">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-[#687386]">
             Saved:
           </span>
-          {savedPins.map((pin) => (
-            <button
-              key={pin.id}
-              type="button"
-              onClick={() => {
-                setGeoStatus(null);
-                onChange(pin.location);
-                mapRef.current?.setView([pin.location.lat, pin.location.lng], 14, {
-                  animate: true,
-                });
-              }}
-              className="rounded-full border border-[#215C44]/40 bg-[#eaf7ef] px-2.5 py-0.5 text-[11px] font-semibold text-[#215C44] hover:bg-[#215C44] hover:text-white"
-            >
-              {pin.tag}: {pin.location.label}
-            </button>
-          ))}
-        </div>
-      )}
-
-      <div className="mt-2 flex flex-wrap items-center gap-1.5">
-        <button
-          type="button"
-          onClick={handleUseGps}
-          className="rounded-full border border-[#0072bc] bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#0072bc] hover:bg-[#eef6fc]"
-        >
-          Use my GPS
-        </button>
-        {presetsForMode.slice(0, 6).map((preset) => {
-          const active = value?.label === preset.label;
-          return (
-            <button
-              key={preset.id}
-              type="button"
-              onClick={() => {
-                setGeoStatus(null);
-                onChange(
-                  buildDeliveryLocation(preset.lat, preset.lng, preset.label),
-                );
-                mapRef.current?.setView(
-                  [preset.lat, preset.lng],
-                  preset.region === "valley" ? 14 : 12,
-                  { animate: true },
-                );
-              }}
-              className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition ${
-                active
-                  ? "border-[#0072bc] bg-[#0072bc] text-white"
-                  : "border-[#c9d8e8] bg-white text-[#33465f] hover:border-[#0072bc]"
-              }`}
-            >
-              {preset.label}
-            </button>
-          );
-        })}
-      </div>
-
-      {geoStatus && (
-        <p className="mt-1.5 text-[11px] font-medium text-[#5b6b80]">
-          {geoStatus}
-        </p>
-      )}
-
-      {value ? (
-        <div className="mt-2.5 space-y-2 rounded-lg border border-[#c9e5d3] bg-[#eef9f2] px-3 py-2 text-[11px]">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-semibold text-[#12233a]">
-              Pin: {value.label} ({value.distanceKm} km from hub)
-            </span>
-            <span className="font-bold text-[#215C44]">
-              Shipping: {formatPrice(fee ?? 60)}
-            </span>
-          </div>
-          {zone && (
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[10px]">
-              <span
-                className={`rounded-full px-2 py-0.5 font-bold ${
-                  zone.id === "inside_ringroad"
-                    ? "bg-[#e0f0fc] text-[#0072bc]"
-                    : zone.id === "outside_ringroad"
-                      ? "bg-[#fef3c7] text-[#92400e]"
-                      : "bg-[#fee2e2] text-[#b42318]"
+          {savedAddresses.map((saved) => {
+            const active =
+              value?.addressLine === saved.addressLine &&
+              value?.deliveryLabel === saved.tag;
+            return (
+              <button
+                key={saved.id}
+                type="button"
+                onClick={() => handleApplySaved(saved)}
+                className={`rounded-md border px-2.5 py-1 text-[11px] font-semibold transition ${
+                  active
+                    ? "border-[#123C70] bg-[#EEF5FC] text-[#123C70]"
+                    : "border-[#E5E9F0] bg-[#F5F7FA] text-[#334155] hover:border-[#123C70]/50"
                 }`}
               >
-                {zone.label}
+                {saved.tag}: {saved.area}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {!editing && value ? (
+        <div className="space-y-2 rounded-lg border border-[#CCE7D8] bg-[#F4FBF7] p-3 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded bg-[#123C70] px-2 py-0.5 text-[10px] font-bold text-white">
+                {value.deliveryLabel ?? deliveryLabel}
               </span>
-              <span className="text-[#4f5f75]">{zone.tierNote}</span>
+              <span className="font-bold text-[#202B3C]">
+                {value.fullName || currentUser?.name || "Recipient"}
+              </span>
+              {value.phone && (
+                <span className="font-medium text-[#475569]">{value.phone}</span>
+              )}
+            </div>
+            <span className="font-bold text-[#16865B]">
+              Delivery Fee: {formatPrice(fee ?? 60)}
+            </span>
+          </div>
+          <p className="text-xs leading-relaxed text-[#334155]">{value.label}</p>
+          {zone && (
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#D8EFE2] pt-2 text-[11px]">
+              <span className="font-semibold text-[#123C70]">
+                {zone.label} ({value.distanceKm} km from hub)
+              </span>
+              <span className="text-[#687386]">{zone.tierNote}</span>
             </div>
           )}
-          <div className="flex items-center gap-1.5 border-t border-[#c9e5d3] pt-1.5">
-            <select
-              aria-label="Save pin label"
-              value={pinTag}
-              onChange={(e) => setPinTag(e.target.value)}
-              className="rounded-md border border-[#b7dcc4] bg-white px-2 py-0.5 text-[11px] font-semibold text-[#12233a]"
-            >
-              <option value="Home">Home</option>
-              <option value="Office">Office</option>
-              <option value="Other">Other</option>
-            </select>
-            <button
-              type="button"
-              onClick={handleSaveCurrentPin}
-              className="rounded-md border border-[#215C44] bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#215C44] hover:bg-[#215C44] hover:text-white"
-            >
-              Save Pin
-            </button>
-          </div>
         </div>
       ) : (
-        <p className="mt-2 text-[11px] font-medium text-[#8C3D21]">
-          Point a location on the map or select an area above before buying.
-        </p>
+        <div className="space-y-3.5">
+          <div className="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
+            {/* Row 1: Full name | Region */}
+            <div>
+              <label htmlFor="delivery-full-name" className={labelClass}>
+                Full name
+              </label>
+              <input
+                id="delivery-full-name"
+                type="text"
+                value={fullName}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setFullName(val);
+                  if (areaName) {
+                    emitLocationForArea(regionName, cityName, areaName, {
+                      fullName: val,
+                    });
+                  }
+                }}
+                placeholder="Enter your first and last name"
+                className={inputClass}
+              />
+            </div>
+
+            <div>
+              <label htmlFor="delivery-region" className={labelClass}>
+                Region
+              </label>
+              <select
+                id="delivery-region"
+                value={regionName}
+                onChange={(e) => handleRegionChange(e.target.value)}
+                className={selectClass}
+              >
+                <option value="">Please choose your region</option>
+                {NEPAL_REGIONS.map((region) => (
+                  <option key={region.id} value={region.name}>
+                    {region.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Row 2: Phone Number | City */}
+            <div>
+              <label htmlFor="delivery-phone" className={labelClass}>
+                Phone Number
+              </label>
+              <input
+                id="delivery-phone"
+                type="tel"
+                value={phone}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setPhone(val);
+                  if (areaName) {
+                    emitLocationForArea(regionName, cityName, areaName, {
+                      phone: val,
+                    });
+                  }
+                }}
+                placeholder="Please enter your phone number"
+                className={inputClass}
+              />
+            </div>
+
+            <div>
+              <label htmlFor="delivery-city" className={labelClass}>
+                City
+              </label>
+              <select
+                id="delivery-city"
+                value={cityName}
+                disabled={!regionName}
+                onChange={(e) => handleCityChange(e.target.value)}
+                className={selectClass}
+              >
+                <option value="">Please choose your city</option>
+                {cities.map((city) => (
+                  <option key={city.id} value={city.name}>
+                    {city.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Row 3: Building / House No / Floor / Street | Area */}
+            <div>
+              <label htmlFor="delivery-building" className={labelClass}>
+                Building / House No / Floor / Street
+              </label>
+              <input
+                id="delivery-building"
+                type="text"
+                value={building}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setBuilding(val);
+                  if (areaName) {
+                    emitLocationForArea(regionName, cityName, areaName, {
+                      building: val,
+                    });
+                  }
+                }}
+                placeholder="Please enter"
+                className={inputClass}
+              />
+            </div>
+
+            <div>
+              <label htmlFor="delivery-area" className={labelClass}>
+                Area
+              </label>
+              <select
+                id="delivery-area"
+                value={areaName}
+                disabled={!cityName}
+                onChange={(e) => handleAreaChange(e.target.value)}
+                className={selectClass}
+              >
+                <option value="">Please choose your area</option>
+                {areas.map((area) => (
+                  <option key={area.id} value={area.name}>
+                    {area.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Row 4: Colony / Suburb / Locality / Landmark | Address */}
+            <div>
+              <label htmlFor="delivery-landmark" className={labelClass}>
+                Colony / Suburb / Locality / Landmark
+              </label>
+              <input
+                id="delivery-landmark"
+                type="text"
+                value={landmark}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setLandmark(val);
+                  if (areaName) {
+                    emitLocationForArea(regionName, cityName, areaName, {
+                      landmark: val,
+                    });
+                  }
+                }}
+                placeholder="Please enter"
+                className={inputClass}
+              />
+            </div>
+
+            <div>
+              <label htmlFor="delivery-address" className={labelClass}>
+                Address
+              </label>
+              <input
+                id="delivery-address"
+                type="text"
+                value={addressLine}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setAddressLine(val);
+                  if (areaName) {
+                    emitLocationForArea(regionName, cityName, areaName, {
+                      addressLine: val,
+                    });
+                  }
+                }}
+                placeholder="For Example: House# 123, Street# 123, ABC Road"
+                className={inputClass}
+              />
+            </div>
+          </div>
+
+          {/* Delivery Label Toggle (OFFICE / HOME) + SAVE button */}
+          <div className="flex flex-col gap-3 border-t border-[#F1F5F9] pt-3 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="mb-1.5 text-[11px] font-medium text-[#334155]">
+                Select a label for effective delivery:
+              </p>
+              <div className="flex items-center gap-2.5" role="radiogroup" aria-label="Delivery address label">
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={deliveryLabel === "OFFICE"}
+                  onClick={() => {
+                    setDeliveryLabel("OFFICE");
+                    if (areaName) {
+                      emitLocationForArea(regionName, cityName, areaName, {
+                        deliveryLabel: "OFFICE",
+                      });
+                    }
+                  }}
+                  className={`inline-flex items-center gap-2 rounded border px-4 py-2 text-xs font-semibold transition ${
+                    deliveryLabel === "OFFICE"
+                      ? "border-[#123C70] bg-[#EEF5FC] text-[#123C70]"
+                      : "border-[#D5DCE6] bg-white text-[#687386] hover:border-[#123C70]/50"
+                  }`}
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-3.5 w-3.5" aria-hidden="true">
+                    <rect x="3" y="7" width="18" height="13" rx="2" />
+                    <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                  </svg>
+                  <span>OFFICE</span>
+                </button>
+
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={deliveryLabel === "HOME"}
+                  onClick={() => {
+                    setDeliveryLabel("HOME");
+                    if (areaName) {
+                      emitLocationForArea(regionName, cityName, areaName, {
+                        deliveryLabel: "HOME",
+                      });
+                    }
+                  }}
+                  className={`inline-flex items-center gap-2 rounded border px-4 py-2 text-xs font-semibold transition ${
+                    deliveryLabel === "HOME"
+                      ? "border-[#E11D48]/60 bg-[#FFF1F2] text-[#BE123C]"
+                      : "border-[#D5DCE6] bg-white text-[#687386] hover:border-[#123C70]/50"
+                  }`}
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-3.5 w-3.5" aria-hidden="true">
+                    <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1v-9.5Z" />
+                  </svg>
+                  <span>HOME</span>
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleSaveAddress}
+              className="w-full rounded bg-[#123C70] px-8 py-2.5 text-xs font-bold tracking-wide text-white transition hover:bg-[#0E315C] sm:w-auto"
+            >
+              SAVE
+            </button>
+          </div>
+
+          {formError && (
+            <p role="alert" className="text-[11px] font-medium text-[#B42318]">
+              {formError}
+            </p>
+          )}
+
+          {value && fee !== null && zone && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#E5E9F0] bg-[#F5F7FA] px-3 py-2 text-[11px]">
+              <span className="font-semibold text-[#202B3C]">
+                {zone.label} ({value.distanceKm} km)
+              </span>
+              <span className="font-bold text-[#123C70]">
+                Delivery Fee: {formatPrice(fee)}
+              </span>
+            </div>
+          )}
+        </div>
       )}
     </div>
   );

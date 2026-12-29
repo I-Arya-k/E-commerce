@@ -4,12 +4,12 @@ import {
   INSIDE_RINGROAD_MAX_KM,
   INSIDE_VALLEY_MAX_KM,
   MAP_PRESET_LOCATIONS,
+  NEPAL_REGIONS,
   buildDeliveryLocation,
   calculateDistanceKm,
   calculateShippingFee,
+  findRegionCityAreaByLabel,
   getDeliveryZone,
-  projectPointToSvg,
-  unprojectSvgToLatLng,
 } from "./shippingDistance";
 
 describe("shippingDistance", () => {
@@ -59,12 +59,15 @@ describe("shippingDistance", () => {
     expect(outsideValleyFee).toBeGreaterThan(outerRingFee * 5);
   });
 
-  it("projects and unprojects SVG coordinates cleanly", () => {
-    const pt = projectPointToSvg(HUB_LOCATION.lat, HUB_LOCATION.lng, "valley");
-    const coords = unprojectSvgToLatLng(pt.x, pt.y, "valley");
-    const built = buildDeliveryLocation(coords.lat, coords.lng);
+  it("resolves structured Nepal region, city, and area presets cleanly", () => {
+    expect(NEPAL_REGIONS.length).toBeGreaterThanOrEqual(7);
+    const match = findRegionCityAreaByLabel("Pokhara");
+    expect(match).not.toBeNull();
+    expect(match?.region).toBe("Gandaki Province");
+    expect(match?.city).toBe("Pokhara");
 
-    expect(built.distanceKm).toBeLessThan(1);
-    expect(built.label).toContain("Kathmandu");
+    const built = buildDeliveryLocation(match!.area.lat, match!.area.lng, match!.area.name);
+    expect(built.distanceKm).toBeGreaterThan(100);
+    expect(built.label).toContain("Baidam");
   });
 });

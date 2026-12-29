@@ -48,16 +48,35 @@ export type PaymentMethod =
   | "Khalti"
   | "Fonepay QR";
 
+export type DeliveryAddressLabel = "HOME" | "OFFICE";
+
 export interface DeliveryLocation {
   label: string;
   lat: number;
   lng: number;
   distanceKm: number;
+  fullName?: string;
+  phone?: string;
+  region?: string;
+  city?: string;
+  area?: string;
+  building?: string;
+  landmark?: string;
+  addressLine?: string;
+  deliveryLabel?: DeliveryAddressLabel;
 }
 
 export interface SavedAddress {
   id: string;
-  tag: string;
+  tag: DeliveryAddressLabel;
+  fullName: string;
+  phone: string;
+  region: string;
+  city: string;
+  area: string;
+  building: string;
+  landmark: string;
+  addressLine: string;
   location: DeliveryLocation;
 }
 

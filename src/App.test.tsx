@@ -317,19 +317,21 @@ describe("App", () => {
       password: "secret123",
     });
 
-    // Guest cart item is preserved; require pointing delivery location before buying
+    // Guest cart item is preserved; require choosing delivery region/city/area before buying
     const unlockedCart = screen.getByRole("complementary", { name: /shopping cart/i });
     expect(within(unlockedCart).getByText("Wireless Headphones")).toBeInTheDocument();
-    await user.click(within(unlockedCart).getByRole("button", { name: /buy now/i }));
+    await user.click(within(unlockedCart).getByRole("button", { name: /proceed to pay/i }));
     expect(
-      within(unlockedCart).getByText(/point your delivery location on the map before buying/i),
+      within(unlockedCart).getByText(/choose your delivery region, city, and area before buying/i),
     ).toBeInTheDocument();
 
-    // Point a valley location and verify distance shipping fee
-    await user.click(within(unlockedCart).getByRole("button", { name: /kathmandu center/i }));
-    expect(within(unlockedCart).getByText(/shipping: rs\. 60/i)).toBeInTheDocument();
+    // Select Bagmati Province -> Kathmandu -> Kathmandu Center (New Road) and verify fee
+    await user.selectOptions(within(unlockedCart).getByLabelText(/^region$/i), "Bagmati Province");
+    await user.selectOptions(within(unlockedCart).getByLabelText(/^city$/i), "Kathmandu");
+    await user.selectOptions(within(unlockedCart).getByLabelText(/^area$/i), "Kathmandu Center (New Road)");
+    expect(within(unlockedCart).getByText(/delivery fee: rs\. 60/i)).toBeInTheDocument();
 
-    await user.click(within(unlockedCart).getByRole("button", { name: /buy now/i }));
+    await user.click(within(unlockedCart).getByRole("button", { name: /proceed to pay/i }));
 
     expect(await within(unlockedCart).findByText(/order confirmed/i)).toBeInTheDocument();
 
@@ -670,11 +672,12 @@ describe("App", () => {
     });
     expect(increaseBtn).toBeDisabled();
 
-    await user.click(within(cart).getByRole("button", { name: /^all nepal$/i }));
-    await user.click(within(cart).getByRole("button", { name: /^pokhara$/i }));
-    expect(within(cart).getByText(/delivery to pokhara/i)).toBeInTheDocument();
+    await user.selectOptions(within(cart).getByLabelText(/^region$/i), "Gandaki Province");
+    await user.selectOptions(within(cart).getByLabelText(/^city$/i), "Pokhara");
+    await user.selectOptions(within(cart).getByLabelText(/^area$/i), "Lakeside (Baidam)");
+    expect(within(cart).getByText(/delivery to lakeside/i)).toBeInTheDocument();
 
-    await user.click(within(cart).getByRole("button", { name: /buy now/i }));
+    await user.click(within(cart).getByRole("button", { name: /proceed to pay/i }));
     expect(await within(cart).findByText(/order confirmed/i)).toBeInTheDocument();
     expect(within(cart).getByText(/scheduled ship date/i)).toBeInTheDocument();
     expect(
@@ -797,17 +800,23 @@ describe("App", () => {
     await user.click(within(wishlistDialog).getByRole("button", { name: /move to cart/i }));
     await user.click(within(wishlistDialog).getByRole("button", { name: /close saved items/i }));
 
-    // Checkout with promo code, phone, note, payment method, and receipt
+    // Checkout with Daraz-style Delivery Information, promo code, payment method, and receipt
     await user.click(screen.getByRole("button", { name: /^cart, 1 item/i }));
     const cart = screen.getByRole("complementary", { name: /shopping cart/i });
-    await user.click(within(cart).getByRole("button", { name: /kathmandu center/i }));
+    await user.type(within(cart).getByLabelText(/phone number/i), "9841000000");
+    await user.selectOptions(within(cart).getByLabelText(/^region$/i), "Bagmati Province");
+    await user.selectOptions(within(cart).getByLabelText(/^city$/i), "Kathmandu");
+    await user.selectOptions(within(cart).getByLabelText(/^area$/i), "Kathmandu Center (New Road)");
+    await user.type(within(cart).getByLabelText(/^address$/i), "House 12, New Road");
+    await user.click(within(cart).getByRole("radio", { name: /office/i }));
+    await user.click(within(cart).getByRole("button", { name: /^save$/i }));
+
     await user.type(within(cart).getByLabelText(/promo code/i), "URBAN10");
     await user.click(within(cart).getByRole("button", { name: /apply/i }));
     expect(within(cart).getByText(/applied urban10: -rs\. 1,500/i)).toBeInTheDocument();
 
-    await user.type(within(cart).getByLabelText(/contact phone/i), "9841000000");
     await user.click(within(cart).getByRole("radio", { name: /esewa/i }));
-    await user.click(within(cart).getByRole("button", { name: /buy now/i }));
+    await user.click(within(cart).getByRole("button", { name: /proceed to pay/i }));
 
     expect(await within(cart).findByText(/order confirmed/i)).toBeInTheDocument();
     await user.click(within(cart).getByRole("button", { name: /view receipt/i }));
