@@ -83,6 +83,23 @@
 | TC-049 | Broke both tokens and refreshed | The user is asked to sign in again | Pass | [View](screenshots/TC-049-session-expired.png) |
 | TC-050 | Signed out and refreshed | The user is signed out and the cart is empty | Pass | [View](screenshots/TC-050-sign-out.png) |
 
+## Part 5: Cart
+
+**Result:** 10 tests, 9 passed, 1 failed
+
+| Test code | What was done | Expected | Result | Evidence |
+|---|---|---|---|---|
+| TC-051 | Added LED Desk Lamp and Steel Water Bottle | Prices and total (Rs. 5,298) are correct | Pass | [View](screenshots/TC-051-two-products.png) |
+| TC-052 | Changed the quantity with + and - | The price and total change correctly | Pass | [1](screenshots/TC-052-quantity-1.png), [2](screenshots/TC-052-quantity-2.png) |
+| TC-053 | Increased a TV with 10 in stock | It stops at 10 | Pass | [1](screenshots/TC-053-stock-limit-1.png), [2](screenshots/TC-053-stock-limit-2.png) |
+| TC-054 | Removed the TV | Only the TV is removed and the total changes | Pass | [View](screenshots/TC-054-remove.png) |
+| TC-055 | Clicked Clear cart | The cart is empty and shows a message | Pass | [View](screenshots/TC-055-clear-cart.png) |
+| TC-056 | Refreshed with products in the cart | Products and quantities stay the same | Pass | [View](screenshots/TC-056-refresh-cart.png) |
+| TC-057 | Renamed the cart and refreshed | The new name stays | Pass | [1](screenshots/TC-057-rename-1.png), [2](screenshots/TC-057-rename-2.png) |
+| TC-058 | Added a product as a guest, then signed in | The product is still in the cart | Pass | [1](screenshots/TC-058-guest-cart-1.png), [2](screenshots/TC-058-guest-cart-2.png) |
+| TC-059 | Made a product in the cart sold out, then tried to buy it | The customer is told and can't buy it | Fail (BUG-014) | [1](screenshots/TC-059-sold-out-cart-1.png), [2](screenshots/TC-059-sold-out-cart-2.png), [3](screenshots/TC-059-sold-out-cart-3.png) |
+| TC-060 | Opened the cart in another browser with the same account | The same products show | Pass | [View](screenshots/TC-060-cart-other-browser.png) |
+
 ## UI review
 
 - With few categories, the menu items are too far apart ([View](screenshots/UI-001-category-spacing.png)).
@@ -101,3 +118,4 @@
 - The message says "Added to your bag", but everywhere else it's called a cart ([View](screenshots/TC-033-saved-2.png)).
 - After a refresh, the page opens at a different place instead of the top or where the customer was ([View](screenshots/TC-047-refresh-1.png)).
 - Suggestion: after creating an account, the page could go to the top instead of staying in the middle ([View](screenshots/TC-038-register.png)).
+- Suggestion: Clear cart could ask "Are you sure?" first, because one click removes everything.

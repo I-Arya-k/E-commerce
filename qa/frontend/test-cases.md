@@ -72,3 +72,20 @@
 | TC-048 | Break the access token, then refresh | The user stays signed in |
 | TC-049 | Break both tokens, then refresh | The user is asked to sign in again |
 | TC-050 | Sign out, then refresh | The user is signed out and the cart is empty |
+
+
+## Part 5: Cart
+
+| Test code | What to do | Expected |
+|---|---|---|
+| TC-051 | Add two different products | Names, prices and total are correct |
+| TC-052 | Change the quantity with + and - | The price and total change correctly |
+| TC-053 | Increase the quantity above the stock | It stops at the stock number |
+| TC-054 | Remove one product | Only that product is removed and the total changes |
+| TC-055 | Click Clear cart | The cart is empty and shows a message |
+| TC-056 | Refresh the page with products in the cart | Products and quantities stay the same |
+| TC-057 | Rename the cart, then refresh | The new name stays |
+| TC-058 | Add a product as a guest, then sign in | The product is still in the cart |
+| TC-059 | A product in the cart becomes sold out | The customer is told and can't buy it |
+| TC-060 | Open the cart in another browser with the same account | The same products show |
+

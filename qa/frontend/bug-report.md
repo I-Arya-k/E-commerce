@@ -19,6 +19,9 @@
 | BUG-010 | TC-036 | No message when posting an empty review | Low | Open |
 | BUG-011 | TC-037 | Other customers can't see reviews | High | Open |
 | BUG-012 | TC-044 | A password with only spaces is accepted | Medium | Open |
+| BUG-013 | Extra check | Category in the cart changes to "General" after a refresh | Low | Open |
+| BUG-014 | TC-059 | No message when a product in the cart is sold out | Medium | Open |
+
 
 ## BUG-001: Banner button opens an empty page when the category has no products
 
@@ -106,3 +109,18 @@
 - **Expected:** The password is not accepted and a message shows
 - **Actual:** The account is created and signed in
 - **Evidence:** [View](screenshots/TC-044-spaces-password.png)
+
+
+## BUG-013: Category in the cart changes to "General" after a refresh
+
+- **Steps:** Add LED Desk Lamp to the cart > refresh the page > open the cart
+- **Expected:** The category stays "Home"
+- **Actual:** It sometimes changes to "General", which is not a category in the store
+- **Evidence:** [Before](screenshots/TC-054-remove.png), [After](screenshots/TC-056-refresh-cart.png)
+
+## BUG-014: No message when a product in the cart is sold out
+
+- **Steps:** Add Hardcover Notebook > admin sets its stock to 0 > refresh and open the cart > click Proceed to Pay
+- **Expected:** The cart says the product is out of stock
+- **Actual:** The cart shows it as normal. After Proceed to Pay, the cart goes empty with no message. After a refresh, the product is back in the cart
+- **Evidence:** [Sold out in cart](screenshots/TC-059-sold-out-cart-2.png), [After Proceed to Pay](screenshots/TC-059-sold-out-cart-3.png), [After refresh](screenshots/TC-059-sold-out-cart-4.png)
