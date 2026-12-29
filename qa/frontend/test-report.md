@@ -63,6 +63,26 @@
 | TC-036 | Clicked Post review with no text | A message asks for the text | Fail (BUG-010) | [View](screenshots/TC-036-empty-review.png) |
 | TC-037 | Opened the reviewed product in another browser as a visitor | The review shows | Fail (BUG-011) | [View](screenshots/TC-037-review-other-customer.png) |
 
+## Part 4: Register, login, logout and session
+
+**Result:** 13 tests, 12 passed, 1 failed
+
+| Test code | What was done | Expected | Result | Evidence |
+|---|---|---|---|---|
+| TC-038 | Registered a new customer | The account is signed in, with no Admin Panel button | Pass | [View](screenshots/TC-038-register.png) |
+| TC-039 | Signed in as admin | The Admin Panel button shows | Pass | [1](screenshots/TC-039-login-1.png), [2](screenshots/TC-039-login-2.png) |
+| TC-040 | Registered with an email already used | "Email already registered" shows | Pass | [View](screenshots/TC-040-email-used.png) |
+| TC-041 | Registered with everything empty | A clear message shows | Pass | [View](screenshots/TC-041-empty-form.png) |
+| TC-042 | Registered with the email "testuser@" | A message asks for a valid email | Pass | [View](screenshots/TC-042-wrong-email.png) |
+| TC-043 | Used a short password, then two different passwords | A clear message shows each time | Pass | [1](screenshots/TC-043-password-1.png), [2](screenshots/TC-043-password-2.png) |
+| TC-044 | Registered with 8 spaces as the password | The password is not accepted | Fail (BUG-012) | [View](screenshots/TC-044-spaces-password.png) |
+| TC-045 | Signed in with a wrong password | "Invalid email or password" shows | Pass | [View](screenshots/TC-045-wrong-password.png) |
+| TC-046 | Signed in with the email in capitals | Sign in works | Pass | [1](screenshots/TC-046-capital-email-1.png), [2](screenshots/TC-046-capital-email-2.png) |
+| TC-047 | Refreshed the page after signing in | The user stays signed in and the cart is kept | Pass | [1](screenshots/TC-047-refresh-1.png), [2](screenshots/TC-047-refresh-2.png) |
+| TC-048 | Broke the access token and refreshed | The user stays signed in with a new token | Pass | [View](screenshots/TC-048-new-token.png) |
+| TC-049 | Broke both tokens and refreshed | The user is asked to sign in again | Pass | [View](screenshots/TC-049-session-expired.png) |
+| TC-050 | Signed out and refreshed | The user is signed out and the cart is empty | Pass | [View](screenshots/TC-050-sign-out.png) |
+
 ## UI review
 
 - With few categories, the menu items are too far apart ([View](screenshots/UI-001-category-spacing.png)).
@@ -79,3 +99,5 @@
 - The brand always shows "UrbanMarket Nepal", even on a realme phone.
 - The compare limit message covers part of the compare bar and has a success tick ([View](screenshots/TC-032-compare-limit.png)).
 - The message says "Added to your bag", but everywhere else it's called a cart ([View](screenshots/TC-033-saved-2.png)).
+- After a refresh, the page opens at a different place instead of the top or where the customer was ([View](screenshots/TC-047-refresh-1.png)).
+- Suggestion: after creating an account, the page could go to the top instead of staying in the middle ([View](screenshots/TC-038-register.png)).

@@ -18,6 +18,7 @@
 | BUG-009 | TC-034 | Saved products don't show in another browser | Medium | Open |
 | BUG-010 | TC-036 | No message when posting an empty review | Low | Open |
 | BUG-011 | TC-037 | Other customers can't see reviews | High | Open |
+| BUG-012 | TC-044 | A password with only spaces is accepted | Medium | Open |
 
 ## BUG-001: Banner button opens an empty page when the category has no products
 
@@ -97,3 +98,11 @@
 - **Expected:** The review shows to everyone
 - **Actual:** Reviews (0) shows. The review only shows in the browser where it was written
 - **Evidence:** [Review posted](screenshots/TC-035-post-review.png), [Other browser](screenshots/TC-037-review-other-customer.png)
+
+
+## BUG-012: A password with only spaces is accepted
+
+- **Steps:** Sign up > type 8 spaces in both password boxes > click Create Account & Continue
+- **Expected:** The password is not accepted and a message shows
+- **Actual:** The account is created and signed in
+- **Evidence:** [View](screenshots/TC-044-spaces-password.png)

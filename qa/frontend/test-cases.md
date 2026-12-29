@@ -53,3 +53,22 @@
 | TC-035 | Post a review with 4 stars | The review shows with 4 stars |
 | TC-036 | Post a review with no text | A message asks for the text |
 | TC-037 | Open the reviewed product in another browser as a visitor | The review shows |
+
+
+## Part 4: Register, login, logout and session
+
+| Test code | What to do | Expected |
+|---|---|---|
+| TC-038 | Register a new customer | The account is created and signed in, with no Admin Panel button |
+| TC-039 | Sign in as admin | The Admin Panel button shows |
+| TC-040 | Register with an email that is already used | A message says the email is already registered |
+| TC-041 | Register with everything empty | A clear message shows |
+| TC-042 | Register with a wrong email, such as "padma@" | A message asks for a valid email |
+| TC-043 | Register with a short password, then with two different passwords | A clear message shows each time |
+| TC-044 | Register with 8 spaces as the password | The password is not accepted |
+| TC-045 | Sign in with a wrong password | "Invalid email or password" shows |
+| TC-046 | Sign in with the email in capitals | Sign in works |
+| TC-047 | Refresh the page after signing in | The user stays signed in |
+| TC-048 | Break the access token, then refresh | The user stays signed in |
+| TC-049 | Break both tokens, then refresh | The user is asked to sign in again |
+| TC-050 | Sign out, then refresh | The user is signed out and the cart is empty |
