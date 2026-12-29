@@ -21,6 +21,12 @@
 | BUG-012 | TC-044 | A password with only spaces is accepted | Medium | Open |
 | BUG-013 | Extra check | Category in the cart changes to "General" after a refresh | Low | Open |
 | BUG-014 | TC-059 | No message when a product in the cart is sold out | Medium | Open |
+| BUG-015 | TC-064 | An order can be placed without a phone number or address | High | Open |
+| BUG-016 | Extra check | The order page and receipt show the user ID instead of the customer | Low | Open |
+| BUG-017 | TC-072 | The receipt total leaves out the delivery fee and discount | High | Open |
+| BUG-018 | TC-071 | No message when a promo code stops working | Low | Open |
+| BUG-019 | TC-074 | No payment steps when ordering with eSewa | Medium | Open |
+| BUG-020 | TC-075 | The customer's address and phone still show after signing out | High | Open |
 
 
 ## BUG-001: Banner button opens an empty page when the category has no products
@@ -124,3 +130,46 @@
 - **Expected:** The cart says the product is out of stock
 - **Actual:** The cart shows it as normal. After Proceed to Pay, the cart goes empty with no message. After a refresh, the product is back in the cart
 - **Evidence:** [Sold out in cart](screenshots/TC-059-sold-out-cart-2.png), [After Proceed to Pay](screenshots/TC-059-sold-out-cart-3.png), [After refresh](screenshots/TC-059-sold-out-cart-4.png)
+
+
+## BUG-015: An order can be placed without a phone number or address
+
+- **Steps:** Add a product > choose only the region, city and area > don't click SAVE > click Proceed to Pay
+- **Expected:** A message asks for the phone number and address
+- **Actual:** The order is placed without them
+- **Evidence:** [Before](screenshots/TC-064-no-phone-1.png), [After](screenshots/TC-064-no-phone-2.png)
+
+## BUG-016: The order page and receipt show the user ID instead of the customer
+
+- **Steps:** Place an order > look at the Order Confirmed page > click View Receipt
+- **Expected:** The customer's name or email shows
+- **Actual:** A long user ID shows
+- **Evidence:** [Order page](screenshots/TC-064-no-phone-2.png), [Receipt](screenshots/TC-072-receipt-1.png)
+
+## BUG-017: The receipt total leaves out the delivery fee and discount
+
+- **Steps:** Add 2 Steel Water Bottles > use URBAN10 > choose Kathmandu Center (New Road) > place the order > click View Receipt
+- **Expected:** Total is Rs. 3,658, the same as on the Proceed to Pay button
+- **Actual:** Total is Rs. 3,998
+- **Evidence:** [Cart](screenshots/TC-072-order-total.png), [Receipt](screenshots/TC-072-receipt-2.png)
+
+## BUG-018: No message when a promo code stops working
+
+- **Steps:** Use URBAN10 on 2 Steel Water Bottles > lower the quantity to 1
+- **Expected:** A message says the order is below the Rs. 2,000 minimum
+- **Actual:** The discount goes away with no message, and URBAN10 still shows in the box
+- **Evidence:** [View](screenshots/TC-071-below-minimum.png)
+
+## BUG-019: No payment steps when ordering with eSewa
+
+- **Steps:** Choose eSewa > click Proceed to Pay
+- **Expected:** The customer gets steps to pay
+- **Actual:** The order is placed, and nothing says how or when to pay. Please confirm if online payment is not built yet
+- **Evidence:** [Cart](screenshots/TC-074-esewa-1.png), [Order page](screenshots/TC-074-esewa-2.png)
+
+## BUG-020: The customer's address and phone still show after signing out
+
+- **Steps:** Sign in and save a delivery address > sign out without refreshing > add a product as a guest > open the cart
+- **Expected:** The delivery form is empty
+- **Actual:** The last customer's name, phone number and address show
+- **Evidence:** [View](screenshots/TC-075-after-sign-out.png)

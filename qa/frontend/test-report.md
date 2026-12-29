@@ -100,6 +100,28 @@
 | TC-059 | Made a product in the cart sold out, then tried to buy it | The customer is told and can't buy it | Fail (BUG-014) | [1](screenshots/TC-059-sold-out-cart-1.png), [2](screenshots/TC-059-sold-out-cart-2.png), [3](screenshots/TC-059-sold-out-cart-3.png) |
 | TC-060 | Opened the cart in another browser with the same account | The same products show | Pass | [View](screenshots/TC-060-cart-other-browser.png) |
 
+## Part 6: Checkout, delivery form and promo codes
+
+**Result:** 15 tests, 10 passed, 5 failed
+
+| Test code | What was done | Expected | Result | Evidence |
+|---|---|---|---|---|
+| TC-061 | Tried to buy as a guest | The customer is asked to sign in | Pass | [View](screenshots/TC-061-guest-checkout.png) |
+| TC-062 | Clicked Proceed to Pay with no delivery details | A message asks for the delivery details | Pass | [View](screenshots/TC-062-no-delivery.png) |
+| TC-063 | Saved the form with no phone, then with "abc" | A clear message shows each time | Pass | [1](screenshots/TC-063-phone-1.png), [2](screenshots/TC-063-phone-2.png) |
+| TC-064 | Chose only the area and clicked Proceed to Pay | The order is not placed | Fail (BUG-015) | [1](screenshots/TC-064-no-phone-1.png), [2](screenshots/TC-064-no-phone-2.png), [3](screenshots/TC-064-no-phone-3.png) |
+| TC-065 | Saved a correct delivery address | The address and Rs. 60 delivery show | Pass | [View](screenshots/TC-065-save-address.png) |
+| TC-066 | Changed the area from Kathmandu to Pokhara | The delivery fee and total go up | Pass | [View](screenshots/TC-066-far-area.png) |
+| TC-067 | Refreshed and clicked the saved address | The address fills in again | Pass | [1](screenshots/TC-067-saved-address-1.png), [2](screenshots/TC-067-saved-address-2.png) |
+| TC-068 | Used URBAN10 on Rs. 3,998 | Rs. 400 is taken off, total Rs. 3,658 | Pass | [View](screenshots/TC-068-promo-applied.png) |
+| TC-069 | Used the wrong code "ABC123" | A clear message shows | Pass | [View](screenshots/TC-069-wrong-promo.png) |
+| TC-070 | Used URBAN10 on Rs. 1,999 | A message shows the minimum is Rs. 2,000 | Pass | [View](screenshots/TC-070-promo-minimum.png) |
+| TC-071 | Used URBAN10, then went below the minimum | The discount is removed and the customer is told | Fail (BUG-018) | [View](screenshots/TC-071-below-minimum.png) |
+| TC-072 | Placed an order with Cash on Delivery | The receipt total is Rs. 3,658 | Fail (BUG-017) | [1](screenshots/TC-072-order-total.png), [2](screenshots/TC-072-receipt-2.png) |
+| TC-073 | Checked the stock and cart after the order | Stock goes from 40 to 39 and the cart is empty | Pass | [1](screenshots/TC-073-cart-empty.png), [2](screenshots/TC-073-stock.png) |
+| TC-074 | Placed an order with eSewa | The customer gets steps to pay | Fail (BUG-019) | [1](screenshots/TC-074-esewa-1.png), [2](screenshots/TC-074-esewa-2.png) |
+| TC-075 | Signed out and opened the cart as a guest | The address and phone are gone | Fail (BUG-020) | [View](screenshots/TC-075-after-sign-out.png) |
+
 ## UI review
 
 - With few categories, the menu items are too far apart ([View](screenshots/UI-001-category-spacing.png)).
@@ -119,3 +141,5 @@
 - After a refresh, the page opens at a different place instead of the top or where the customer was ([View](screenshots/TC-047-refresh-1.png)).
 - Suggestion: after creating an account, the page could go to the top instead of staying in the middle ([View](screenshots/TC-038-register.png)).
 - Suggestion: Clear cart could ask "Are you sure?" first, because one click removes everything.
+- The order page and receipt also say "Drop pin" and "Delivery Pin", but the map was removed ([View](screenshots/TC-072-receipt-2.png)).
+- Question for the developer: is Rs. 5,570 delivery to Pokhara correct for a Rs. 1,999 bottle ([View](screenshots/TC-066-far-area.png))?

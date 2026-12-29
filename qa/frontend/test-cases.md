@@ -89,3 +89,23 @@
 | TC-059 | A product in the cart becomes sold out | The customer is told and can't buy it |
 | TC-060 | Open the cart in another browser with the same account | The same products show |
 
+
+## Part 6: Checkout, delivery form and promo codes
+
+| Test code | What to do | Expected |
+|---|---|---|
+| TC-061 | Try to buy as a guest | The customer is asked to sign in |
+| TC-062 | Click Proceed to Pay with no delivery details | A message asks for the delivery details |
+| TC-063 | Save the delivery form with no phone, then with a wrong phone | A clear message shows each time |
+| TC-064 | Choose only the area, then click Proceed to Pay | The order is not placed without a phone and address |
+| TC-065 | Save a correct delivery address | The address and delivery fee show |
+| TC-066 | Compare the delivery fee of a near and a far area | The far area costs more and the total changes |
+| TC-067 | Refresh the page after saving an address | The saved address can be used again |
+| TC-068 | Use the promo code URBAN10 | 10% is taken off the total |
+| TC-069 | Use a wrong promo code | A clear message shows |
+| TC-070 | Use a promo code below the minimum order | A message shows the minimum order |
+| TC-071 | Use a promo code, then lower the total below the minimum | The discount is removed and the customer is told |
+| TC-072 | Place an order with Cash on Delivery | The order is confirmed with the correct total |
+| TC-073 | Check the stock and cart after the order | The stock goes down and the cart is empty |
+| TC-074 | Choose eSewa and place an order | The customer gets steps to pay |
+| TC-075 | Sign out after filling in the address | The next person can't see the address and phone |
