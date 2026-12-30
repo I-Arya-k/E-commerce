@@ -455,12 +455,17 @@ describe("App", () => {
     expect(await screen.findByText(/store management dashboard/i)).toBeInTheDocument();
     expect(await screen.findByText("14")).toBeInTheDocument();
 
-    // Open New Product dialog and submit
+    // Open New Product dialog and submit with CG Digital style details
     await user.click(screen.getByRole("button", { name: /\+ new product/i }));
     const dialog = screen.getByRole("dialog", { name: /create new product/i });
     await user.type(within(dialog).getByLabelText(/product name/i), "Ceramic Mug");
     await user.type(within(dialog).getByLabelText(/price/i), "1200");
     await user.type(within(dialog).getByLabelText(/category/i), "Home");
+    await user.type(within(dialog).getByLabelText(/brand/i), "UrbanCraft");
+    await user.type(within(dialog).getByLabelText(/highlight 1/i), "Microwave safe glaze");
+    await user.type(within(dialog).getByLabelText(/specification 1 label/i), "Capacity");
+    await user.type(within(dialog).getByLabelText(/specification 1 value/i), "350 ml");
+    await user.type(within(dialog).getByLabelText(/warranty coverage/i), "6 Months Replacement");
     await user.click(within(dialog).getByRole("button", { name: /create product/i }));
 
     expect(adminApi.createAdminProduct).toHaveBeenCalledWith(
@@ -468,6 +473,12 @@ describe("App", () => {
         name: "Ceramic Mug",
         price: 1200,
         category: "Home",
+        description: expect.stringContaining("[Brand]\nUrbanCraft"),
+      }),
+    );
+    expect(adminApi.createAdminProduct).toHaveBeenCalledWith(
+      expect.objectContaining({
+        description: expect.stringContaining("Capacity: 350 ml"),
       }),
     );
 
@@ -566,7 +577,7 @@ describe("App", () => {
     await user.click(within(cart).getByRole("button", { name: /save/i }));
 
     expect(within(cart).getByRole("heading", { name: /desk setup/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^cart, 0 items/i })).toHaveTextContent("Desk Setup (0)");
+    expect(screen.getByRole("button", { name: /^cart, 0 items/i })).toHaveTextContent("Desk Setup");
   });
 
   it("navigates hero discount slides with next and previous arrows", async () => {
@@ -855,6 +866,18 @@ describe("App", () => {
   });
 
   it("supports the CG Digital product detail view tabs, spec filter, and Buy now", async () => {
+    vi.mocked(api.fetchProducts).mockResolvedValue([
+      {
+        ...PRODUCTS[0],
+        brand: "CG Digital",
+        highlights: ["Active noise canceling", "30-hour battery life"],
+        specs: ["Driver: 40mm Beryllium", "Battery: 30 Hours", "Charging: USB-C Fast Charge"],
+        warranty: "1 Year Brand Warranty",
+        deliveryInfo: "Free delivery inside Kathmandu Valley",
+      },
+      PRODUCTS[1],
+    ]);
+
     const user = userEvent.setup();
     renderApp();
     await screen.findAllByRole("article");
@@ -867,10 +890,13 @@ describe("App", () => {
 
     const dialog = screen.getByRole("dialog");
     expect(within(dialog).getByText("At a glance")).toBeInTheDocument();
+    expect(within(dialog).getAllByText("40mm Beryllium").length).toBeGreaterThan(0);
+    expect(within(dialog).getAllByText("1 Year Brand Warranty").length).toBeGreaterThan(0);
+    expect(within(dialog).getByText("You might also like")).toBeInTheDocument();
 
     const specInput = within(dialog).getByLabelText("Find a specification");
-    await user.type(specInput, "Warranty");
-    expect(within(dialog).getByText("1 Year UrbanMarket Coverage")).toBeInTheDocument();
+    await user.type(specInput, "Charging");
+    expect(within(dialog).getAllByText("USB-C Fast Charge").length).toBeGreaterThan(0);
 
     await user.click(within(dialog).getByRole("button", { name: /^Buy now$/i }));
     const cartDrawer = await screen.findByLabelText(/shopping cart/i);

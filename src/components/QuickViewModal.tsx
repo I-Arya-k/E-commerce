@@ -4,6 +4,7 @@ import { getMaxCartQuantity, useCartStore } from "../store/cartStore";
 import { useCompareStore } from "../store/compareStore";
 import { useRecentStore } from "../store/recentStore";
 import type { Product } from "../types";
+import { splitSpecLine } from "../utils/productDetails";
 import {
   MAP_PRESET_LOCATIONS,
   buildDeliveryLocation,
@@ -49,65 +50,81 @@ const GALLERY_VIEWS = [
 ] as const;
 
 function buildProductSpecs(product: Product): SpecRow[] {
-  const rows: SpecRow[] = [
-    { label: "Category", value: product.category },
-    { label: "Brand", value: "UrbanMarket Nepal" },
-    { label: "SKU", value: product.sku ?? `UM-${product.id}` },
-    { label: "Price", value: formatPrice(product.price) },
-    {
-      label: "Availability",
-      value:
-        product.stock === undefined
-          ? "In stock"
-          : product.stock > 0
-            ? `${product.stock} units available`
-            : "Out of stock",
-    },
-  ];
+  const rows: SpecRow[] = [];
+
+  if (product.brand) {
+    rows.push({ label: "Brand", value: product.brand });
+  }
+  rows.push({ label: "Category", value: product.category });
+  if (product.sku) {
+    rows.push({ label: "SKU / Model", value: product.sku });
+  }
+  rows.push({
+    label: "Availability",
+    value:
+      product.stock === undefined
+        ? "In stock"
+        : product.stock > 0
+          ? `${product.stock} units available`
+          : "Out of stock",
+  });
 
   if (product.colorway) {
     rows.push({ label: "Colorway / Finish", value: product.colorway });
   }
 
-  (product.specs ?? []).forEach((entry, index) => {
-    const colonIdx = entry.indexOf(":");
-    if (colonIdx > 0 && colonIdx < 28) {
+  let featureIndex = 0;
+  (product.specs ?? []).forEach((entry) => {
+    const parsed = splitSpecLine(entry);
+    if (parsed.label === "Feature") {
+      featureIndex += 1;
       rows.push({
-        label: entry.slice(0, colonIdx).trim(),
-        value: entry.slice(colonIdx + 1).trim(),
+        label: `Key Spec ${featureIndex}`,
+        value: parsed.value,
       });
     } else {
-      rows.push({
-        label: `Key Spec ${index + 1}`,
-        value: entry.trim(),
-      });
+      rows.push(parsed);
     }
   });
 
-  rows.push({ label: "Warranty", value: "1 Year UrbanMarket Coverage" });
-  rows.push({ label: "Delivery", value: "Distance-based across Nepal" });
+  if (product.warranty) {
+    rows.push({ label: "Warranty", value: product.warranty });
+  }
+  if (product.deliveryInfo) {
+    rows.push({ label: "Delivery", value: product.deliveryInfo });
+  }
 
   return rows;
 }
 
+function buildAtAGlanceSpecs(product: Product): SpecRow[] {
+  const customSpecs = (product.specs ?? []).map((entry, idx) => {
+    const parsed = splitSpecLine(entry);
+    return parsed.label === "Feature"
+      ? { label: `Key Spec ${idx + 1}`, value: parsed.value }
+      : parsed;
+  });
+  return customSpecs.slice(0, 6);
+}
+
 function buildProductHighlights(product: Product): string[] {
+  if (product.highlights && product.highlights.length > 0) {
+    return product.highlights;
+  }
   const points: string[] = [];
   if (product.specs && product.specs.length > 0) {
     points.push(...product.specs);
   }
-  const copy = product.longDescription || product.description || "";
-  copy
-    .split(/(?<=[.!?])\s+/)
-    .map((s) => s.trim())
-    .filter((s) => s.length > 10)
-    .forEach((sentence) => {
-      if (!points.some((p) => p.toLowerCase() === sentence.toLowerCase())) {
-        points.push(sentence);
-      }
-    });
-  if (points.length < 4) {
-    points.push("Genuine product inspected before dispatch from Kathmandu hub");
-    points.push("1 Year UrbanMarket warranty with local service support");
+  if (product.longDescription) {
+    product.longDescription
+      .split(/(?<=[.!?])\s+/)
+      .map((s) => s.trim())
+      .filter((s) => s.length > 10)
+      .forEach((sentence) => {
+        if (!points.some((p) => p.toLowerCase() === sentence.toLowerCase())) {
+          points.push(sentence);
+        }
+      });
   }
   return points.slice(0, 8);
 }
@@ -196,14 +213,20 @@ export function QuickViewModal({
 
   const relatedProducts = useMemo(() => {
     if (!product || allProducts.length === 0) return [];
-    return allProducts
-      .filter(
-        (p) =>
-          String(p.id) !== String(product.id) &&
-          p.category.toLowerCase() === product.category.toLowerCase(),
-      )
-      .slice(0, 3);
+    const others = allProducts.filter((p) => String(p.id) !== String(product.id));
+    const sameCategory = others.filter(
+      (p) => p.category.toLowerCase() === product.category.toLowerCase(),
+    );
+    const remaining = others.filter(
+      (p) => p.category.toLowerCase() !== product.category.toLowerCase(),
+    );
+    return [...sameCategory, ...remaining].slice(0, 5);
   }, [allProducts, product]);
+
+  const atAGlanceSpecs = useMemo(() => {
+    if (!product) return [];
+    return buildAtAGlanceSpecs(product);
+  }, [product]);
 
   if (!product) return null;
 
@@ -223,7 +246,6 @@ export function QuickViewModal({
       : 0;
 
   const emi12Monthly = Math.max(100, Math.round(product.price / 12));
-  const atAGlanceSpecs = allSpecs.slice(0, 6);
 
   const averageRating =
     typeof product.rating === "number" && product.rating > 0
@@ -414,38 +436,48 @@ export function QuickViewModal({
                 </div>
               </div>
 
-              {/* At a glance */}
-              <section className="space-y-4 border-t border-slate-200 pt-6">
-                <h3 className="text-base font-bold text-[#111827]">At a glance</h3>
-                <div className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
-                  {atAGlanceSpecs.map((spec) => (
-                    <div key={spec.label} className="border-t border-slate-200 pt-2.5">
-                      <p className="text-[11px] font-medium text-slate-500">{spec.label}</p>
-                      <p className="mt-0.5 text-xs font-bold text-[#111827]">{spec.value}</p>
-                    </div>
-                  ))}
-                </div>
-                <button
-                  type="button"
-                  onClick={() => jumpToSection("specifications", "pdp-specifications")}
-                  className="inline-flex items-center rounded-full bg-[#e8f1fb] px-4 py-2 text-xs font-semibold text-[#0e3a73] transition hover:bg-[#dce9f8]"
-                >
-                  See all {allSpecs.length} specifications
-                </button>
-              </section>
+              {/* At a glance (renders only when admin/catalog specifications exist) */}
+              {atAGlanceSpecs.length > 0 && (
+                <section className="space-y-4 border-t border-slate-200 pt-6">
+                  <h3 className="text-base font-bold text-[#111827]">At a glance</h3>
+                  <div className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
+                    {atAGlanceSpecs.map((spec) => (
+                      <div key={`${spec.label}-${spec.value}`} className="border-t border-slate-200 pt-2.5">
+                        <p className="text-[11px] font-medium text-slate-500">{spec.label}</p>
+                        <p className="mt-0.5 text-xs font-bold text-[#111827]">{spec.value}</p>
+                      </div>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => jumpToSection("specifications", "pdp-specifications")}
+                    className="inline-flex items-center rounded-full bg-[#e8f1fb] px-4 py-2 text-xs font-semibold text-[#0e3a73] transition hover:bg-[#dce9f8]"
+                  >
+                    See all {allSpecs.length} specifications
+                  </button>
+                </section>
+              )}
             </div>
 
             {/* Right Column: Purchase & Offers */}
             <div className="flex flex-col">
-              {/* Brand / SKU / Wishlist / Share */}
+              {/* Brand / SKU / Compare / Share */}
               <div className="flex items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-xs font-extrabold tracking-wide text-[#0e3a73]">
-                    UrbanMarket
-                  </span>
-                  <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
-                    {product.sku ?? `UM-${product.id}`}
-                  </span>
+                  {product.brand && (
+                    <span className="rounded-md bg-[#eef4fb] px-2.5 py-0.5 text-xs font-extrabold tracking-wide text-[#0e3a73]">
+                      {product.brand}
+                    </span>
+                  )}
+                  {product.sku ? (
+                    <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
+                      {product.sku}
+                    </span>
+                  ) : !product.brand ? (
+                    <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
+                      {product.category}
+                    </span>
+                  ) : null}
                 </div>
 
                 <div className="flex items-center gap-2">
@@ -673,7 +705,7 @@ export function QuickViewModal({
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <p className="font-bold text-[#111827]">
-                        Pre-purchase delivery &amp; fee check
+                        {product.deliveryInfo || "Pre-purchase delivery & fee check"}
                       </p>
                       {deliveryLocation && (
                         <span className="rounded-full bg-[#eef4fb] px-2.5 py-0.5 text-[11px] font-bold text-[#0e3a73]">
@@ -707,25 +739,25 @@ export function QuickViewModal({
                     <p className="mt-1.5 text-[11px] text-slate-500">
                       {deliveryLocation
                         ? `${deliveryLocation.label} (${deliveryLocation.distanceKm} km, ${getDeliveryZone(deliveryLocation.distanceKm).label}). Ships in ${deliveryLocation.distanceKm > 25 ? "2 days" : "24 hours"}.`
-                        : "Tap a city to preview exact distance shipping before ordering."}
+                        : "Tap a city to preview distance shipping before checkout."}
                     </p>
                   </div>
                 </div>
-                <div className="flex items-start gap-3 py-3">
-                  <ShieldIcon className="mt-0.5 h-4 w-4 shrink-0 text-[#0e3a73]" />
-                  <div>
-                    <p className="font-bold text-[#111827]">
-                      Warranty: 1 Year UrbanMarket Service Coverage
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => jumpToSection("warranty", "pdp-warranty")}
-                      className="mt-0.5 text-[11px] font-semibold text-[#0072bc] hover:underline"
-                    >
-                      See what is covered
-                    </button>
+                {product.warranty && (
+                  <div className="flex items-start gap-3 py-3">
+                    <ShieldIcon className="mt-0.5 h-4 w-4 shrink-0 text-[#0e3a73]" />
+                    <div>
+                      <p className="font-bold text-[#111827]">{product.warranty}</p>
+                      <button
+                        type="button"
+                        onClick={() => jumpToSection("warranty", "pdp-warranty")}
+                        className="mt-0.5 text-[11px] font-semibold text-[#0072bc] hover:underline"
+                      >
+                        See what&apos;s covered
+                      </button>
+                    </div>
                   </div>
-                </div>
+                )}
               </div>
 
               <div className="mt-2 flex flex-wrap gap-2">
@@ -782,19 +814,25 @@ export function QuickViewModal({
           <section id="pdp-overview" className="grid gap-6 border-b border-slate-200 py-8 md:grid-cols-[220px_minmax(0,1fr)]">
             <h3 className="text-lg font-bold text-[#111827]">About this product</h3>
             <div>
-              {product.description && (
+              {product.description || product.longDescription ? (
                 <p className="mb-4 text-sm leading-relaxed text-slate-600">
                   {product.longDescription || product.description}
                 </p>
-              )}
-              <ul className="grid gap-x-8 gap-y-2.5 sm:grid-cols-2">
-                {highlights.map((item) => (
-                  <li key={item} className="flex items-start gap-2.5 text-xs leading-relaxed text-slate-700">
-                    <CheckIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
+              ) : null}
+              {highlights.length > 0 ? (
+                <ul className="grid gap-x-8 gap-y-2.5 sm:grid-cols-2">
+                  {highlights.map((item) => (
+                    <li key={item} className="flex items-start gap-2.5 text-xs leading-relaxed text-slate-700">
+                      <CheckIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : !product.description && !product.longDescription ? (
+                <p className="text-xs text-slate-500">
+                  Detailed product highlights have not been added yet.
+                </p>
+              ) : null}
             </div>
           </section>
 
@@ -824,7 +862,7 @@ export function QuickViewModal({
                 <div className="grid gap-x-8 sm:grid-cols-2">
                   {filteredSpecs.map((row) => (
                     <div
-                      key={row.label}
+                      key={`${row.label}-${row.value}`}
                       className="flex items-baseline justify-between gap-4 border-b border-slate-200 py-2.5 text-xs"
                     >
                       <span className="text-slate-500">{row.label}</span>
@@ -845,53 +883,67 @@ export function QuickViewModal({
             <div className="grid gap-6 sm:grid-cols-2">
               <div className="space-y-1.5 text-xs leading-relaxed text-slate-600">
                 <p className="text-sm font-bold text-[#111827]">Warranty</p>
-                <p className="font-semibold text-[#111827]">
-                  1 Year Comprehensive UrbanMarket Warranty
-                </p>
-                <p>Covers manufacturing defects and functional hardware faults from invoice date.</p>
-                <p className="text-slate-500">
-                  Keep your UrbanMarket receipt for rapid service support in Kathmandu or partner hubs.
-                </p>
+                {product.warranty ? (
+                  <>
+                    <p className="font-semibold text-[#111827]">{product.warranty}</p>
+                    <p className="text-slate-500">
+                      Keep your invoice for warranty support. Coverage depends on the product and brand terms.
+                    </p>
+                  </>
+                ) : (
+                  <p className="text-slate-500">
+                    No separate warranty term entered for this listing. Keep your invoice for order support.
+                  </p>
+                )}
               </div>
               <div className="space-y-1.5 text-xs leading-relaxed text-slate-600">
                 <p className="text-sm font-bold text-[#111827]">Delivery and help</p>
-                <p className="font-semibold text-[#111827]">
-                  Choose your delivery pin at checkout to see live distance shipping.
-                </p>
+                {product.deliveryInfo && (
+                  <p className="font-semibold text-[#111827]">{product.deliveryInfo}</p>
+                )}
                 <p>
-                  Flat base rate within Kathmandu Ring Road; distance-adjusted courier rates outside Ring Road and across Nepal.
+                  Choose your delivery location at checkout to confirm availability and live distance delivery charges.
                 </p>
               </div>
             </div>
           </section>
 
-          {/* Related Products */}
+          {/* You might also like */}
           {relatedProducts.length > 0 && onSelectProduct && (
-            <section className="border-t border-slate-200 pt-6">
-              <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                More in {product.category}
-              </p>
-              <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <section className="pt-6">
+              <h3 className="text-base font-bold text-[#111827]">
+                You might also like
+              </h3>
+              <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
                 {relatedProducts.map((rel) => (
                   <button
                     key={rel.id}
                     type="button"
                     onClick={() => onSelectProduct(rel)}
-                    className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 text-left transition hover:border-[#0e3a73] hover:shadow-xs"
+                    className="group flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white p-2.5 text-left transition hover:border-[#0e3a73] hover:shadow-xs"
                   >
-                    <img
-                      src={rel.image}
-                      alt={rel.name}
-                      onError={(e) => {
-                        if (rel.fallbackImage && e.currentTarget.src !== rel.fallbackImage) {
-                          e.currentTarget.src = rel.fallbackImage;
-                        }
-                      }}
-                      className="h-14 w-14 shrink-0 rounded-lg object-cover bg-slate-50"
-                    />
-                    <div className="min-w-0">
-                      <p className="truncate text-xs font-bold text-[#111827]">{rel.name}</p>
-                      <p className="mt-0.5 text-xs font-extrabold text-[#0e3a73]">
+                    <div className="aspect-[4/3] w-full overflow-hidden rounded-lg bg-[#f4f7fb]">
+                      <img
+                        src={rel.image}
+                        alt={rel.name}
+                        onError={(e) => {
+                          if (rel.fallbackImage && e.currentTarget.src !== rel.fallbackImage) {
+                            e.currentTarget.src = rel.fallbackImage;
+                          }
+                        }}
+                        className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.04]"
+                      />
+                    </div>
+                    <div className="mt-2.5 min-w-0 flex-1">
+                      {(rel.brand || rel.category) && (
+                        <span className="inline-block rounded bg-[#eef4fb] px-1.5 py-0.5 text-[10px] font-bold text-[#0e3a73]">
+                          {rel.brand ?? rel.category}
+                        </span>
+                      )}
+                      <p className="mt-1 line-clamp-2 text-xs font-bold text-[#111827]">
+                        {rel.name}
+                      </p>
+                      <p className="mt-1 text-xs font-extrabold text-[#0e3a73]">
                         {formatPrice(rel.price)}
                       </p>
                     </div>

@@ -1,4 +1,5 @@
 import type { Product, User } from "../types";
+import { serializeProductDetails } from "../utils/productDetails";
 import { ApiError, apiFetch } from "./client";
 import {
   type AdminProductInput,
@@ -175,7 +176,14 @@ export function buildProductsCsv(products: Product[]): string {
     String(p.stock ?? 0),
     p.isActive !== false ? "Active" : "Inactive",
     p.image.startsWith("data:") ? "" : p.image,
-    p.description,
+    serializeProductDetails({
+      summary: p.description,
+      brand: p.brand,
+      highlights: p.highlights,
+      specs: p.specs,
+      warranty: p.warranty,
+      deliveryInfo: p.deliveryInfo,
+    }),
   ]);
 
   return [header, ...rows].map((row) => row.map(escapeCell).join(",")).join("\r\n");

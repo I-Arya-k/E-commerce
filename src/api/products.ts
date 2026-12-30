@@ -1,4 +1,5 @@
 import type { Product } from "../types";
+import { parseProductDescription } from "../utils/productDetails";
 import { API_BASE_URL, apiFetch } from "./client";
 
 interface BackendProduct {
@@ -19,6 +20,9 @@ interface BackendProduct {
   review_count?: number | null;
   colorway?: string | null;
   specs?: string[] | null;
+  highlights?: string[] | null;
+  warranty?: string | null;
+  delivery_info?: string | null;
   created_at?: string | null;
   tax_enabled?: boolean | null;
   tax_rate_id?: string | null;
@@ -93,12 +97,25 @@ export function normalizeProduct(raw: BackendProduct): Product {
     raw.tax_percentage !== undefined && raw.tax_percentage !== null
       ? Number(raw.tax_percentage)
       : undefined;
+  const parsed = parseProductDescription(raw.description);
+  const specs =
+    Array.isArray(raw.specs) && raw.specs.length > 0
+      ? raw.specs
+      : parsed.specs.length > 0
+        ? parsed.specs
+        : undefined;
+  const highlights =
+    Array.isArray(raw.highlights) && raw.highlights.length > 0
+      ? raw.highlights
+      : parsed.highlights.length > 0
+        ? parsed.highlights
+        : undefined;
 
   return {
     id: raw.id,
     name: raw.name,
-    brand: raw.brand ?? undefined,
-    description: raw.description ?? "",
+    brand: raw.brand?.trim() || parsed.brand || undefined,
+    description: parsed.summary,
     price: Number.isFinite(numericPrice) ? numericPrice : 0,
     originalPrice:
       numericOriginal !== undefined && Number.isFinite(numericOriginal)
@@ -114,7 +131,10 @@ export function normalizeProduct(raw: BackendProduct): Product {
     rating: raw.rating ?? undefined,
     reviewCount: raw.review_count ?? undefined,
     colorway: raw.colorway ?? undefined,
-    specs: raw.specs ?? undefined,
+    specs,
+    highlights,
+    warranty: raw.warranty?.trim() || parsed.warranty || undefined,
+    deliveryInfo: raw.delivery_info?.trim() || parsed.deliveryInfo || undefined,
     createdAt: raw.created_at ?? undefined,
     taxEnabled: raw.tax_enabled ?? undefined,
     taxRateId: raw.tax_rate_id ?? undefined,

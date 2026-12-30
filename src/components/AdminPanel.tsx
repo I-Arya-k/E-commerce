@@ -21,6 +21,11 @@ import { AdminOrdersTab } from "./AdminOrdersTab";
 import { AdminTaxTab } from "./AdminTaxTab";
 import { CheckIcon, CloseIcon, SearchIcon } from "./Icons";
 import { getEntityHighlight } from "../utils/entityHighlights";
+import {
+  type ProductSpecEntry,
+  serializeProductDetails,
+  splitSpecLine,
+} from "../utils/productDetails";
 
 interface AdminPanelProps {
   initialTab?: AdminTab;
@@ -78,7 +83,12 @@ export function AdminPanel({ initialTab = "products", onBackToStore, onNotify }:
   const [stock, setStock] = useState("10");
   const [category, setCategory] = useState("");
   const [sku, setSku] = useState("");
+  const [brand, setBrand] = useState("");
   const [description, setDescription] = useState("");
+  const [highlights, setHighlights] = useState<string[]>([""]);
+  const [specRows, setSpecRows] = useState<ProductSpecEntry[]>([{ label: "", value: "" }]);
+  const [warranty, setWarranty] = useState("");
+  const [deliveryInfo, setDeliveryInfo] = useState("");
   const [imageUrl, setImageUrl] = useState("");
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -157,7 +167,12 @@ export function AdminPanel({ initialTab = "products", onBackToStore, onNotify }:
     setStock("10");
     setCategory("");
     setSku("");
+    setBrand("");
     setDescription("");
+    setHighlights([""]);
+    setSpecRows([{ label: "", value: "" }]);
+    setWarranty("");
+    setDeliveryInfo("");
     setImageUrl("");
     setImageFile(null);
     setIsActive(true);
@@ -182,7 +197,18 @@ export function AdminPanel({ initialTab = "products", onBackToStore, onNotify }:
     setStock(String(product.stock ?? 0));
     setCategory(product.category);
     setSku(product.sku ?? "");
+    setBrand(product.brand ?? "");
     setDescription(product.description);
+    setHighlights(
+      product.highlights && product.highlights.length > 0 ? product.highlights : [""],
+    );
+    setSpecRows(
+      product.specs && product.specs.length > 0
+        ? product.specs.map(splitSpecLine)
+        : [{ label: "", value: "" }],
+    );
+    setWarranty(product.warranty ?? "");
+    setDeliveryInfo(product.deliveryInfo ?? "");
     setImageUrl(product.image.startsWith("data:") ? "" : product.image);
     setImageFile(null);
     setIsActive(product.isActive ?? true);
@@ -193,6 +219,15 @@ export function AdminPanel({ initialTab = "products", onBackToStore, onNotify }:
     setFormError(null);
     setEditorOpen(true);
   };
+
+  const serializedDescription = serializeProductDetails({
+    summary: description,
+    brand,
+    highlights,
+    specs: specRows,
+    warranty,
+    deliveryInfo,
+  });
 
   const saveProductMutation = useMutation({
     mutationFn: async () => {
@@ -206,6 +241,9 @@ export function AdminPanel({ initialTab = "products", onBackToStore, onNotify }:
       if (!Number.isFinite(parsedStock) || parsedStock < 0) {
         throw new Error("Stock cannot be negative.");
       }
+      if (serializedDescription.length > 5000) {
+        throw new Error("Combined description & specifications exceed the 5,000-character backend limit.");
+      }
       const parsedTaxPct = prodTaxPct.trim() ? Number(prodTaxPct) : undefined;
       if (parsedTaxPct !== undefined && (!Number.isFinite(parsedTaxPct) || parsedTaxPct < 0 || parsedTaxPct > 100)) {
         throw new Error("Tax percentage must be between 0 and 100.");
@@ -216,7 +254,7 @@ export function AdminPanel({ initialTab = "products", onBackToStore, onNotify }:
         price: parsedPrice,
         stock: Math.floor(parsedStock),
         category: category.trim(),
-        description: description.trim(),
+        description: serializedDescription,
         sku: sku.trim() || undefined,
         is_active: isActive,
         image_url: imageUrl.trim() || undefined,
@@ -1020,9 +1058,19 @@ export function AdminPanel({ initialTab = "products", onBackToStore, onNotify }:
                             <span className={`rounded px-2 py-0.5 text-[10px] font-bold ${tint.pill}`}>
                               {p.category}
                             </span>
+                            {p.brand && (
+                              <span className="rounded bg-[#F5F7FA] px-1.5 py-0.5 text-[10px] font-semibold text-[#123C70]">
+                                {p.brand}
+                              </span>
+                            )}
                             {p.sku && (
                               <span className="rounded bg-[#F5F7FA] px-1.5 py-0.5 text-[10px] font-semibold text-[#687386]">
                                 {p.sku}
+                              </span>
+                            )}
+                            {p.specs && p.specs.length > 0 && (
+                              <span className="rounded bg-[#EEF5FC] px-1.5 py-0.5 text-[10px] font-semibold text-[#123C70]">
+                                {p.specs.length} specs
                               </span>
                             )}
                             {p.taxEnabled && p.taxPercentage !== undefined && (
@@ -1469,7 +1517,7 @@ export function AdminPanel({ initialTab = "products", onBackToStore, onNotify }:
                 </div>
               </div>
 
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-3 sm:grid-cols-3">
                 <div>
                   <label htmlFor="editor-category" className="block text-xs font-semibold text-[#33465f]">
                     Category
@@ -1484,8 +1532,20 @@ export function AdminPanel({ initialTab = "products", onBackToStore, onNotify }:
                   />
                 </div>
                 <div>
+                  <label htmlFor="editor-brand" className="block text-xs font-semibold text-[#33465f]">
+                    Brand (optional)
+                  </label>
+                  <input
+                    id="editor-brand"
+                    value={brand}
+                    onChange={(e) => setBrand(e.target.value)}
+                    placeholder="CG / Sony / Samsung"
+                    className={inputClass}
+                  />
+                </div>
+                <div>
                   <label htmlFor="editor-sku" className="block text-xs font-semibold text-[#33465f]">
-                    SKU (optional)
+                    SKU / Model (optional)
                   </label>
                   <input
                     id="editor-sku"
@@ -1498,17 +1558,168 @@ export function AdminPanel({ initialTab = "products", onBackToStore, onNotify }:
               </div>
 
               <div>
-                <label htmlFor="editor-desc" className="block text-xs font-semibold text-[#33465f]">
-                  Description
-                </label>
+                <div className="flex items-center justify-between gap-2">
+                  <label htmlFor="editor-desc" className="block text-xs font-semibold text-[#33465f]">
+                    Overview / Description
+                  </label>
+                  <span
+                    className={`text-[11px] font-medium ${
+                      serializedDescription.length > 4800 ? "text-rose-600" : "text-[#687386]"
+                    }`}
+                  >
+                    {serializedDescription.length} / 5,000 chars total
+                  </span>
+                </div>
                 <textarea
                   id="editor-desc"
-                  rows={3}
+                  rows={2}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Describe the product..."
+                  placeholder="Short product summary shown in cards and overview..."
                   className={inputClass}
                 />
+              </div>
+
+              {/* About This Product Highlights */}
+              <div className="rounded-xl border border-[#e3e9f0] bg-[#f8fafd] p-4 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-bold text-[#12233a]">About This Product (Highlights)</p>
+                    <p className="text-[11px] text-[#5b6b80]">
+                      Key features shown as a checkmark list on the product page.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setHighlights((prev) => [...prev, ""])}
+                    className="rounded-full border border-[#c9d8e8] bg-white px-3 py-1 text-[11px] font-semibold text-[#123C70] hover:border-[#123C70]"
+                  >
+                    + Add Highlight
+                  </button>
+                </div>
+                <div className="space-y-2">
+                  {highlights.map((item, idx) => (
+                    <div key={idx} className="flex items-center gap-2">
+                      <input
+                        aria-label={`Highlight ${idx + 1}`}
+                        value={item}
+                        onChange={(e) => {
+                          const nextVal = e.target.value;
+                          setHighlights((prev) =>
+                            prev.map((h, i) => (i === idx ? nextVal : h)),
+                          );
+                        }}
+                        placeholder="e.g. 9 Cooking Preset Menu, Auto Shut-Off..."
+                        className="min-w-0 flex-1 rounded-lg border border-[#c9d8e8] bg-white px-3 py-1.5 text-xs text-[#12233a] placeholder:text-[#8b99ab] focus:border-[#0072bc] focus:outline-none"
+                      />
+                      {highlights.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setHighlights((prev) => prev.filter((_, i) => i !== idx))
+                          }
+                          aria-label={`Remove highlight ${idx + 1}`}
+                          className="rounded-lg border border-[#e3e9f0] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#687386] hover:text-rose-700"
+                        >
+                          Remove
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Technical Specifications (At a glance + Spec Table) */}
+              <div className="rounded-xl border border-[#e3e9f0] bg-[#f8fafd] p-4 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-bold text-[#12233a]">
+                      Technical Specifications
+                    </p>
+                    <p className="text-[11px] text-[#5b6b80]">
+                      First 6 rows also appear under &ldquo;At a glance&rdquo; below the product photo.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setSpecRows((prev) => [...prev, { label: "", value: "" }])
+                    }
+                    className="rounded-full border border-[#c9d8e8] bg-white px-3 py-1 text-[11px] font-semibold text-[#123C70] hover:border-[#123C70]"
+                  >
+                    + Add Specification
+                  </button>
+                </div>
+                <div className="space-y-2">
+                  {specRows.map((row, idx) => (
+                    <div key={idx} className="grid grid-cols-[1fr_1fr_auto] gap-2">
+                      <input
+                        aria-label={`Specification ${idx + 1} label`}
+                        value={row.label}
+                        onChange={(e) => {
+                          const nextLabel = e.target.value;
+                          setSpecRows((prev) =>
+                            prev.map((r, i) => (i === idx ? { ...r, label: nextLabel } : r)),
+                          );
+                        }}
+                        placeholder="Spec name (e.g. Capacity)"
+                        className="min-w-0 rounded-lg border border-[#c9d8e8] bg-white px-3 py-1.5 text-xs text-[#12233a] placeholder:text-[#8b99ab] focus:border-[#0072bc] focus:outline-none"
+                      />
+                      <input
+                        aria-label={`Specification ${idx + 1} value`}
+                        value={row.value}
+                        onChange={(e) => {
+                          const nextValue = e.target.value;
+                          setSpecRows((prev) =>
+                            prev.map((r, i) => (i === idx ? { ...r, value: nextValue } : r)),
+                          );
+                        }}
+                        placeholder="Value (e.g. 7.2 Liter)"
+                        className="min-w-0 rounded-lg border border-[#c9d8e8] bg-white px-3 py-1.5 text-xs text-[#12233a] placeholder:text-[#8b99ab] focus:border-[#0072bc] focus:outline-none"
+                      />
+                      {specRows.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSpecRows((prev) => prev.filter((_, i) => i !== idx))
+                          }
+                          aria-label={`Remove specification ${idx + 1}`}
+                          className="rounded-lg border border-[#e3e9f0] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#687386] hover:text-rose-700"
+                        >
+                          Remove
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Warranty & Delivery Notes */}
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="editor-warranty" className="block text-xs font-semibold text-[#33465f]">
+                    Warranty Coverage (optional)
+                  </label>
+                  <input
+                    id="editor-warranty"
+                    value={warranty}
+                    onChange={(e) => setWarranty(e.target.value)}
+                    placeholder="e.g. 1 Year Brand Warranty"
+                    className={inputClass}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="editor-delivery" className="block text-xs font-semibold text-[#33465f]">
+                    Delivery Note (optional)
+                  </label>
+                  <input
+                    id="editor-delivery"
+                    value={deliveryInfo}
+                    onChange={(e) => setDeliveryInfo(e.target.value)}
+                    placeholder="e.g. Free delivery inside Kathmandu Valley"
+                    className={inputClass}
+                  />
+                </div>
               </div>
 
               <div className="rounded-xl border border-[#e3e9f0] bg-[#f4f7fb] p-4 space-y-3">

@@ -17,6 +17,9 @@ export interface Product {
   reviewCount?: number;
   colorway?: string;
   specs?: string[];
+  highlights?: string[];
+  warranty?: string;
+  deliveryInfo?: string;
   createdAt?: string;
   taxEnabled?: boolean;
   taxRateId?: string | null;

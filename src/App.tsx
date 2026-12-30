@@ -643,7 +643,7 @@ export default function App() {
             >
               <span>Shop</span>
             </button>
-            {currentUser && (
+            {currentUser && currentUser.role !== "admin" && (
               <button
                 type="button"
                 onClick={() => setOrdersOpen(true)}
@@ -652,17 +652,23 @@ export default function App() {
                 Orders
               </button>
             )}
-            <button
-              type="button"
-              onClick={handleCartClick}
-              aria-label={`Open cart (${cartCount})`}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#f4c430] px-3 py-1.5 text-[11px] font-bold text-[#111827]"
-            >
-              <CartIcon className="h-3.5 w-3.5" />
-              <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#123C70] px-1 text-[10px] font-bold text-white">
-                {cartCount}
-              </span>
-            </button>
+            {currentUser?.role !== "admin" && (
+              <button
+                type="button"
+                onClick={handleCartClick}
+                aria-label={`Open cart (${cartCount})`}
+                className="inline-flex items-center justify-center rounded-lg px-2.5 py-1.5 text-[#123C70]"
+              >
+                <span className="relative inline-flex items-center justify-center">
+                  <CartIcon className="h-5 w-5" />
+                  {cartCount > 0 && (
+                    <span className="absolute -right-2 -top-2 inline-flex h-[17px] min-w-[18px] items-center justify-center rounded-[5px] bg-[#D11A1A] px-1 text-[10px] font-bold leading-none text-white ring-2 ring-white">
+                      {cartCount}
+                    </span>
+                  )}
+                </span>
+              </button>
+            )}
           </nav>
         </>
       )}

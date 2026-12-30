@@ -369,7 +369,7 @@ export function Header({
                     {currentUser.name}
                   </span>
                 </div>
-                {onOpenOrders && (
+                {onOpenOrders && currentUser.role !== "admin" && (
                   <button
                     type="button"
                     onClick={onOpenOrders}
@@ -420,29 +420,34 @@ export function Header({
               </div>
             )}
 
-            <button
-              ref={cartButtonRef}
-              type="button"
-              onClick={onCartClick}
-              aria-expanded={cartOpen}
-              aria-controls="cart-drawer"
-              aria-label={cartAriaLabel}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#F5B82E] px-2.5 py-1.5 text-xs font-bold text-[#202B3C] shadow-xs transition hover:bg-[#e5a920] sm:px-3 sm:py-2 sm:text-sm"
-            >
-              <CartIcon className="h-4 w-4 shrink-0" />
-              {cartName === DEFAULT_CART_NAME ? (
-                <span
-                  aria-hidden="true"
-                  className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#123C70] px-1.5 text-[11px] font-bold text-white"
-                >
-                  {count}
+            {currentUser?.role !== "admin" && (
+              <button
+                ref={cartButtonRef}
+                type="button"
+                onClick={onCartClick}
+                aria-expanded={cartOpen}
+                aria-controls="cart-drawer"
+                aria-label={cartAriaLabel}
+                className="inline-flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-semibold text-white transition hover:bg-white/10 sm:px-3 sm:text-sm"
+              >
+                <span className="relative inline-flex items-center justify-center">
+                  <CartIcon className="h-5 w-5 shrink-0" />
+                  {count > 0 && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute -right-2 -top-2 inline-flex h-[18px] min-w-[20px] items-center justify-center rounded-[5px] bg-[#D11A1A] px-1 text-[11px] font-bold leading-none text-white ring-2 ring-[#123C70]"
+                    >
+                      {count}
+                    </span>
+                  )}
                 </span>
-              ) : (
-                <span aria-hidden="true" className="max-w-[82px] truncate sm:max-w-[110px]">
-                  {cartName} ({count})
-                </span>
-              )}
-            </button>
+                {cartName !== DEFAULT_CART_NAME && (
+                  <span aria-hidden="true" className="max-w-[82px] truncate sm:max-w-[110px]">
+                    {cartName}
+                  </span>
+                )}
+              </button>
+            )}
           </div>
         </div>
       </header>
@@ -455,7 +460,14 @@ export function Header({
           scrolled ? "bg-[#0E315C]/75" : "bg-[#0E315C]"
         }`}
       >
-        <nav aria-label="Departments" className="mx-auto flex max-w-7xl items-center justify-between gap-3 overflow-x-auto px-4 py-1.5 sm:px-6 lg:gap-4">
+        <nav
+          aria-label="Departments"
+          className={`mx-auto flex max-w-7xl items-center overflow-x-auto px-4 py-1.5 sm:px-6 ${
+            categories.length >= 7
+              ? "justify-between gap-3 lg:gap-4"
+              : "justify-start gap-6 sm:gap-8"
+          }`}
+        >
           {["", ...categories].map((c) => {
             const active = category === c;
             return (
@@ -582,7 +594,7 @@ export function Header({
               );
             })}
           </div>
-          {currentUser && onOpenOrders && (
+          {currentUser && currentUser.role !== "admin" && onOpenOrders && (
             <div className="mt-2.5 flex flex-wrap gap-2 border-t border-white/10 pt-2.5">
               <button
                 type="button"

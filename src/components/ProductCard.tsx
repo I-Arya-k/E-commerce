@@ -181,7 +181,7 @@ export function ProductCard({
 
           <h3
             id={headingId}
-            className="mt-1.5 min-h-[2.25rem] text-xs font-semibold leading-snug text-[#202B3C] sm:mt-2 sm:min-h-[2.5rem] sm:text-sm"
+            className="mt-1.5 min-h-[2.5rem] text-sm font-bold leading-snug text-[#202B3C] sm:mt-2 sm:min-h-[2.75rem] sm:text-[15px]"
           >
             <button
               type="button"
